@@ -1,0 +1,7 @@
+# A git host with no remote: branches and merges stay in the local repo (G74).
+requires: { cli: [] }
+actions:
+  commit: ["Bash(git commit *)"]
+  push: ["Bash(git push *)"]
+  merge: ["Bash(git merge *)"]
+  release: ["Bash(git tag *)"]

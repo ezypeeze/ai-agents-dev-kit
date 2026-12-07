@@ -1,0 +1,328 @@
+#!/usr/bin/env bash
+# The one command (G72): checks the machine, installs the kit, hands each org to Claude's onboard skill,
+# asks for local MCP tokens and applies each org's config. Run again, it applies only the difference.
+#   install.sh              ask what is missing, apply what reality lacks, prune what the kit dropped
+#   install.sh --check      report what would change; exit 1 if anything would
+#   install.sh --uninstall  remove everything it created and restore what it replaced
+# Rotate a local MCP secret: claude mcp remove -s local <name> in the org folder, then run again.
+set -euo pipefail
+
+NAME=ai-agents-dev-kit
+KIT=$(cd "$(dirname "$0")" && pwd -P)
+CONF=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+SDIR=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME
+STATE=$SDIR/state.json
+SCHEMA=$KIT/shared/schema/org.schema.json
+MODE=${1:---apply}
+CHANGES=0 ORG="" NEW_ORGS=()
+
+die() { echo "install.sh: $*" >&2; exit 1; }
+say() { echo "  $*" >&2; }
+case $MODE in --apply | --check | --uninstall) ;; *) die "unknown option $MODE (see the top of this file)" ;; esac
+prompt() { # question, default: one line from the user, or the default when there is no input
+  local a; printf '%s [%s] ' "$1" "$2" >&2; read -r a || a=""; echo "${a:-$2}"; }
+
+# 1. Machine: the tools the kit needs, with the command that installs what is missing.
+tools() {
+  local t miss=()
+  for t in "$@"; do command -v "$t" >/dev/null || miss+=("$t"); done
+  [ ${#miss[@]} -gt 0 ] || return 0
+  if [[ " ${miss[*]} " == *" claude "* ]]; then say "Claude Code is missing: brew install --cask claude-code, or its install docs"; fi
+  miss=("${miss[@]/claude/}"); [ -n "${miss[*]// /}" ] || return 1
+  if command -v brew >/dev/null; then
+    local cmd="brew install ${miss[*]}"
+    [ "$MODE" = --apply ] && [ "$(prompt "Missing: ${miss[*]}. Run: $cmd?" y)" = y ] && $cmd && return 0
+    say "missing: ${miss[*]} (install with: $cmd)"
+  else say "missing: ${miss[*]} (install with your package manager; check-jsonschema with pipx)"; fi
+  return 1
+}
+tools jq yq git || die "jq, yq and git are needed to go on"
+tools claude gitleaks check-jsonschema || true
+mkdir -p "$SDIR"
+[ -f "$STATE" ] || echo '{"orgs":{},"managed":[],"backups":{}}' > "$STATE"
+
+st() { jq -r "$1 // empty" "$STATE"; }
+st_set() { local tmp; tmp=$(mktemp); jq "$@" "$STATE" > "$tmp"; cat "$tmp" > "$STATE"; rm -f "$tmp"; }
+jset() { # Edits a JSON file in place; creates it as {} when missing.
+  local f=$1 tmp; shift; tmp=$(mktemp)
+  [ -s "$f" ] || { mkdir -p "$(dirname "$f")"; echo '{}' > "$f"; }
+  jq "$@" "$f" > "$tmp"; cat "$tmp" > "$f"; rm -f "$tmp"
+}
+get() { jq -r "$2" <<<"$1"; }
+str() { jq -n --arg v "$1" '$v'; }
+answer() { # jq path in the state, question, default: asks once, then never again
+  local ans
+  [ "$(jq --argjson p "$1" 'getpath($p) != null' "$STATE")" = true ] && return 0
+  if [ "$MODE" = --check ]; then say "would ask: $2"; CHANGES=$((CHANGES + 1)); return 0; fi
+  ans=$(prompt "$2" "$3"); ans=${ans/#\~/$HOME}
+  st_set --argjson p "$1" --arg v "$ans" 'setpath($p; $v)'
+}
+valid() { # Is this org.yaml valid against the schema, with adapters the kit has?
+  local y=$1
+  [ -f "$y" ] && command -v check-jsonschema >/dev/null || return 1
+  check-jsonschema -q --schemafile "$SCHEMA" "$y" >/dev/null 2>&1 || return 1
+  [ -f "$KIT/shared/skills/git-host/adapters/$(yq .git.adapter "$y").yaml" ] &&
+    [ -f "$KIT/shared/skills/tracker/adapters/$(yq .tracker.adapter "$y").yaml" ]
+}
+candidates() { # Folders that hold two or more git repos: likely org folders.
+  find "$HOME" -maxdepth 4 \( -name Library -o -name node_modules -o \( -name '.?*' ! -name .git \) \) -prune \
+    -o -type d -name .git -print 2>/dev/null | sed 's|/[^/]*/\.git$||' | sort | uniq -c |
+    awk '$1 >= 2 { sub(/^ *[0-9]+ /, ""); print }' | grep -vxF "$(jq -r '.orgs[].folder' "$STATE")" || true
+}
+onboard() { # Opens Claude in the org folder on the onboard skill; the user leaves with /exit (G78).
+  command -v claude >/dev/null && [ -t 0 ] || { say "$1: open Claude in $2 and run /dev-kit:onboard $3"; return 0; }
+  echo "Opening Claude on /dev-kit:onboard $3 in $2. Leave with /exit to come back here." >&2
+  (cd "$2" && claude "/dev-kit:onboard $3") || true
+}
+
+# 3. Orgs: which ones, and where.
+add_orgs() {
+  local c=() f o i=0
+  while IFS= read -r f; do c+=("$f"); done < <(candidates)
+  for f in ${c[@]+"${c[@]}"}; do i=$((i + 1)); say "$i) $f"; done
+  while f=$(prompt "Org folder: a number above, a path, or empty to stop" ""); [ -n "$f" ]; do
+    if [[ $f =~ ^[0-9]+$ ]]; then f=${c[$((f - 1))]:-}; fi
+    f=${f/#\~/$HOME}; [ -d "$f" ] || { say "no folder $f"; continue; }
+    f=$(cd "$f" && pwd -P)
+    o=$(basename "$f" | tr '[:upper:]_ ' '[:lower:]--')
+    o=$(prompt "Name of this org" "$o")
+    st_set --arg o "$o" --arg f "$f" '.orgs[$o] = {folder: $f}'
+    NEW_ORGS+=("$o")
+  done
+}
+orgs() {
+  local o q f
+  answer '["wiki"]' "Wiki folder, DEVKIT_WIKI (empty for none):" ""
+  answer '["notes"]' "Notes folder, DEVKIT_NOTES (empty for none):" ""
+  if [ "$MODE" = --apply ]; then
+    if [ "$(jq '.orgs | length' "$STATE")" -eq 0 ]; then q=org
+    else q=$(prompt "Add an org, a project, or reconfigure an org? (org/project/reconfigure/no)" no); fi
+    case $q in
+      org) add_orgs ;;
+      project | reconfigure) o=$(prompt "Which org? ($(jq -r '.orgs | keys | join(", ")' "$STATE"))" "")
+        f=$(st ".orgs[\"$o\"].folder"); [ -n "$f" ] || die "no org $o"
+        if [ "$q" = project ]; then onboard "$o" "$f" project; else onboard "$o" "$f" "org --reconfigure"; fi ;;
+    esac
+  fi
+  for o in $(jq -r '.orgs | keys[]' "$STATE"); do
+    f=$(st ".orgs[\"$o\"].folder")
+    if ! valid "$f/.claude/org.yaml"; then
+      [ "$MODE" = --apply ] && onboard "$o" "$f" org
+      if ! valid "$f/.claude/org.yaml"; then
+        say "$o: no valid $f/.claude/org.yaml yet, so it is not applied (run again to onboard it)"
+        [ -f "$f/.claude/org.yaml" ] && command -v check-jsonschema >/dev/null &&
+          check-jsonschema --schemafile "$SCHEMA" "$f/.claude/org.yaml" >&2 || true
+        continue
+      fi
+    fi
+    answer "[\"orgs\",\"$o\",\"worktrees\"]" "Worktree root for $o:" "$f/.worktrees"
+    answer "[\"orgs\",\"$o\",\"git\"]" "Keep $o's config in a git repo in its folder (G79)? (y/n)" y
+    # shellcheck disable=SC2046 # one word per CLI name
+    tools $(yq '.requires.cli // [] | .[]' "$KIT/shared/skills/git-host/adapters/$(yq .git.adapter "$f/.claude/org.yaml").yaml") || true
+  done
+}
+
+# Desired state: one JSON item per line, tagged with its org. link: symlink; file: exact content; seed: a file
+# created once and then the user's; json: a key's value; arr: one member of an array; git: a git repo;
+# mcp: a local-scope MCP server in an org folder.
+item() { jq -nc --arg o "$ORG" "$@" '$ARGS.named + {org: $o} | del(.o)'; }
+L() { item --arg k link --arg p "$1" --arg t "$2"; }
+F() { item --arg k file --arg p "$1" --arg c "$2"; }
+S() { item --arg k seed --arg p "$1" --arg c "$2"; }
+V() { item --arg k json --arg f "$1" --argjson path "$2" --argjson v "$3"; }
+A() { item --arg k arr --arg f "$1" --argjson path "$2" --arg v "$3"; }
+
+ask_rules() { # Gates x adapters (G73): the permission patterns of every action whose gate is ask.
+  local y=$1 g gh tr srv
+  gh=$KIT/shared/skills/git-host/adapters/$(yq .git.adapter "$y").yaml
+  tr=$KIT/shared/skills/tracker/adapters/$(yq .tracker.adapter "$y").yaml
+  srv=$(yq '.tracker.server // ""' "$y"); [ -n "$srv" ] || srv=$(yq '.requires.mcp // ""' "$tr")
+  for g in $(yq '.gates | to_entries | .[] | select(.value == "ask") | .key' "$y"); do
+    yq ".actions.$g // [] | .[]" "$gh"
+    yq ".actions.$g // [] | .[]" "$tr" | while IFS= read -r t; do
+      if [ "$t" = "*" ]; then echo "mcp__$srv"; else echo "mcp__${srv}__$t"; fi
+    done
+  done
+  yq '.extra_ask // [] | .[]' "$y"
+}
+
+desired() {
+  [ "$MODE" = --uninstall ] && return 0
+  local us=$CONF/settings.json root=$KIT kind r o f y sl d ign
+  # Links point into the marketplace clone Claude Code keeps updated, once it exists (G52).
+  [ -d "$CONF/plugins/marketplaces/$NAME/.claude-plugin" ] && root=$CONF/plugins/marketplaces/$NAME
+  [ -n "$(st .wiki)" ] && V "$us" '["env","DEVKIT_WIKI"]' "$(str "$(st .wiki)")"
+  [ -n "$(st .notes)" ] && V "$us" '["env","DEVKIT_NOTES"]' "$(str "$(st .notes)")"
+  V "$us" "[\"extraKnownMarketplaces\",\"$NAME\"]" "$SRC"
+  V "$us" "[\"enabledPlugins\",\"dev-kit@$NAME\"]" true
+  for kind in deny ask; do
+    jq -r ".permissions.$kind // [] | .[]" "$KIT/providers/claude/settings/user.json" |
+      while IFS= read -r r; do A "$us" "[\"permissions\",\"$kind\"]" "$r"; done
+  done
+  L "$CONF/CLAUDE.md" "$root/shared/global/AGENTS.md"
+  [ -d "$KIT/.git" ] && L "$KIT/.git/hooks/pre-commit" "$KIT/.githooks/pre-commit"
+  for o in $(jq -r '.orgs | keys[]' "$STATE"); do
+    ORG=$o f=$(st ".orgs[\"$o\"].folder") y=$f/.claude/org.yaml sl=$f/.claude/settings.local.json
+    # An org whose config is not valid now keeps what was applied before, so a typo prunes nothing.
+    if ! valid "$y"; then jq -c --arg o "$o" '.managed[] | select(.org == $o)' "$STATE"; continue; fi
+    [ -f "$f/AGENTS.md" ] && F "$f/CLAUDE.md" "@AGENTS.md"
+    ign=$(cat "$KIT/templates/org/gitignore")
+    for d in "$f"/*/; do
+      d=${d%/}; { [ -f "$d/AGENTS.md" ] && [ ! -e "$d/.git" ]; } || continue
+      F "$d/CLAUDE.md" "@AGENTS.md"; d=$(basename "$d")
+      ign+=$'\n'"!/$d/"$'\n'"/$d/*"$'\n'"!/$d/AGENTS.md"$'\n'"!/$d/CLAUDE.md"
+    done
+    if [ "$(st ".orgs[\"$o\"].git")" = y ]; then
+      item --arg k git --arg p "$f"; S "$f/.gitignore" "$ign"
+    fi
+    V "$sl" '["env","DEVKIT_WORKTREES"]' "$(str "$(st ".orgs[\"$o\"].worktrees")")"
+    V "$sl" '["env","DEVKIT_ORG_CONFIG"]' "$(str "$y")"
+    [ "$(yq '.wiki_org // ""' "$y")" = "" ] || V "$sl" '["env","DEVKIT_WIKI_ORG"]' "$(str "$(yq .wiki_org "$y")")"
+    [ "$(yq .client "$y")" = true ] && V "$f/.claude/settings.json" "[\"enabledPlugins\",\"dev-kit-client@$NAME\"]" true
+    ask_rules "$y" | sort -u | while IFS= read -r r; do A "$f/.claude/settings.json" '["permissions","ask"]' "$r"; done
+    yq -o=json -I=0 '.local_mcp // [] | .[]' "$y" |
+      while IFS= read -r r; do item --arg k mcp --arg dir "$f" --argjson m "$r"; done
+  done
+  return 0
+}
+
+desc() { jq -r '"\(.k) \(.p // .f // .dir)" + (if .t then " -> \(.t)" elif .path then " \(.path | join(".")) = \(.v | tostring)" elif .m then " \(.m.name)" else "" end)' <<<"$1"; }
+
+ok() { # Is the item true on disk right now?
+  local i=$1 p
+  case $(get "$i" .k) in
+    link) p=$(get "$i" .p); [ -L "$p" ] && [ "$(readlink "$p")" = "$(get "$i" .t)" ] ;;
+    file) p=$(get "$i" .p); [ -f "$p" ] && [ ! -L "$p" ] && [ "$(cat "$p")" = "$(get "$i" .c)" ] ;;
+    seed) [ -e "$(get "$i" .p)" ] ;;
+    git) [ -e "$(get "$i" .p)/.git" ] ;;
+    json) p=$(get "$i" .f); [ -f "$p" ] && jq -e --argjson i "$i" 'getpath($i.path) == $i.v' "$p" >/dev/null ;;
+    arr) p=$(get "$i" .f); [ -f "$p" ] && jq -e --argjson i "$i" '(getpath($i.path) // []) | index([$i.v]) != null' "$p" >/dev/null ;;
+    mcp) command -v claude >/dev/null && (cd "$(get "$i" .dir)" && claude mcp get "$(get "$i" .m.name)") >/dev/null 2>&1 ;;
+  esac
+}
+
+backup() { # Moves aside a file the kit is about to replace, once, and remembers it.
+  local p=$1 b="$1.devkit-backup"
+  { [ -e "$p" ] || [ -L "$p" ]; } || return 0
+  if [ -e "$b" ] || [ -L "$b" ]; then b="$b-$(date +%s)"; fi
+  mv "$p" "$b"
+  st_set --arg p "$p" --arg b "$b" '.backups[$p] = $b'
+  say "backed up $p -> $b"
+}
+
+restore() {
+  local b
+  b=$(jq -r --arg p "$1" '.backups[$p] // empty' "$STATE")
+  if [ -n "$b" ] && [ ! -e "$1" ] && [ ! -L "$1" ]; then mv "$b" "$1"; say "restored $1"; fi
+  st_set --arg p "$1" 'del(.backups[$p])'
+}
+
+add_mcp() { # Asks each value with the input hidden for secrets; values never pass through an agent (G38).
+  local i=$1 d name e v args=() cmd=()
+  name=$(get "$i" .m.name); d=$(get "$i" .dir)
+  command -v claude >/dev/null || { say "claude is not on PATH: skipped the MCP $name"; return 0; }
+  echo "MCP $name for $(get "$i" .org): $(get "$i" .m.purpose)" >&2
+  echo "  where to get it: $(get "$i" .m.how)" >&2
+  for e in $(get "$i" '.m.env // [] | .[]'); do
+    printf '  %s: ' "$e" >&2
+    if [ "$(jq --arg e "$e" '.m.secret // [] | index([$e]) != null' <<<"$i")" = true ]; then
+      read -rs v || v=""; echo >&2
+    else read -r v || v=""; fi
+    [ -n "$v" ] || { say "skipped $name: $e is empty"; return 0; }
+    args+=(-e "$e=$v")
+  done
+  while IFS= read -r v; do cmd+=("$v"); done < <(get "$i" '.m.command[]')
+  (cd "$d" && claude mcp add -s local "$name" ${args[@]+"${args[@]}"} -- "${cmd[@]}") >/dev/null
+}
+
+apply() {
+  local i=$1 p
+  case $(get "$i" .k) in
+    link) p=$(get "$i" .p); mkdir -p "$(dirname "$p")"; backup "$p"; ln -s "$(get "$i" .t)" "$p" ;;
+    file | seed) p=$(get "$i" .p); mkdir -p "$(dirname "$p")"; backup "$p"; get "$i" .c > "$p" ;;
+    git) git -C "$(get "$i" .p)" init -q ;;
+    json) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; $i.v)' ;;
+    arr) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; (getpath($i.path) // []) - [$i.v] + [$i.v])' ;;
+    mcp) add_mcp "$i" ;;
+  esac
+  return 0
+}
+
+# Drops the empty objects and arrays a removal leaves behind; a file left as {} is deleted below.
+PRUNE='def prune($p): if ($p | length) > 0 and (getpath($p) == {} or getpath($p) == []) then delpaths([$p]) | prune($p[:-1]) else . end; '
+remove() { # Undoes an item only if it is still what the kit made, then restores any backup.
+  local i=$1 p
+  case $(get "$i" .k) in
+    link) p=$(get "$i" .p); [ "$(readlink "$p" 2>/dev/null)" = "$(get "$i" .t)" ] && rm "$p"; restore "$p" ;;
+    file | seed) p=$(get "$i" .p); [ -f "$p" ] && [ "$(cat "$p")" = "$(get "$i" .c)" ] && rm "$p"; restore "$p" ;;
+    git) say "kept the git repo in $(get "$i" .p): it holds the org's history" ;;
+    json) p=$(get "$i" .f); [ ! -f "$p" ] || jset "$p" --argjson i "$i" "$PRUNE"'if getpath($i.path) == $i.v then delpaths([$i.path]) else . end | prune($i.path[:-1])' ;;
+    arr) p=$(get "$i" .f); [ ! -f "$p" ] || jset "$p" --argjson i "$i" "$PRUNE"'if getpath($i.path) then setpath($i.path; getpath($i.path) - [$i.v]) else . end | prune($i.path)' ;;
+    mcp) command -v claude >/dev/null && (cd "$(get "$i" .dir)" && claude mcp remove -s local "$(get "$i" .m.name)") >/dev/null 2>&1 ||
+      say "remove the local MCP $(get "$i" .m.name) by hand" ;;
+  esac
+  if [ -n "${p:-}" ] && [ -f "$p" ] && [ "$(jq -c . "$p" 2>/dev/null)" = "{}" ]; then rm "$p"; fi
+  return 0
+}
+
+# 2. Kit: the marketplace is the clone's GitHub remote; without one, the local clone (G52, G58).
+url=$(git -C "$KIT" remote get-url origin 2>/dev/null || true)
+case $url in
+  # Also matches SSH host aliases such as git@github.com-work:owner/repo.git.
+  *github.com*[:/]*/*) repo=${url%.git}; repo=${repo##*[:/]}; o=${url%.git}; o=${o%/*}; o=${o##*[:/]}
+    SRC=$(jq -nc --arg r "$o/$repo" '{source: {source: "github", repo: $r}, autoUpdate: true}') ;;
+  *) SRC=$(jq -nc --arg p "$KIT" '{source: {source: "directory", path: $p}}')
+    [ "$MODE" = --uninstall ] || say "no GitHub remote: the marketplace is the local clone, where symlinked skills do not load (G58)" ;;
+esac
+
+if [ "$MODE" != --uninstall ]; then
+  orgs
+  if [ ! -f "$SDIR/local.md" ]; then
+    if [ "$MODE" = --check ]; then say "would create $SDIR/local.md"; CHANGES=$((CHANGES + 1))
+    else cp "$KIT/templates/local.md" "$SDIR/local.md"; say "created $SDIR/local.md: describe this machine there"; fi
+  fi
+fi
+
+# 4 and 5. Prune what the kit no longer wants, then apply what is missing (tokens are asked here).
+DES=$(mktemp); trap 'rm -f "$DES"' EXIT
+desired > "$DES"
+while IFS= read -r i <&3; do
+  [ -n "$i" ] || continue
+  grep -qxF -- "$i" "$DES" && continue
+  CHANGES=$((CHANGES + 1)); say "remove: $(desc "$i")"
+  [ "$MODE" = --check ] || remove "$i"
+done 3< <(jq -c '.managed[]' "$STATE")
+while IFS= read -r i <&3; do
+  ok "$i" && continue
+  CHANGES=$((CHANGES + 1)); say "apply: $(desc "$i")"
+  [ "$MODE" = --check ] || apply "$i"
+done 3< "$DES"
+
+# What changed in the kit since this machine last applied it (G66).
+total=$(grep -c '^- ' "$KIT/CHANGELOG.md" || true); seen=$(st .changelog); seen=${seen:-0}
+if [ "$total" -gt "$seen" ] && [ "$MODE" != --uninstall ]; then
+  echo "Changes since the last install:" >&2; grep '^- ' "$KIT/CHANGELOG.md" | head -n $((total - seen)) | sed 's/^/  /' >&2
+  [ "$MODE" = --check ] && CHANGES=$((CHANGES + 1))
+fi
+
+# 6. Summary, and the offer to document the repos of the orgs added now.
+case $MODE in
+  --check) if [ "$CHANGES" -eq 0 ]; then echo "Nothing to change."; else echo "$CHANGES change(s) to apply: run install.sh."; fi
+    [ "$CHANGES" -eq 0 ] ;;
+  --uninstall)
+    if command -v claude >/dev/null; then claude plugin marketplace remove "$NAME" >/dev/null 2>&1 || true; fi
+    rm -f "$STATE"; echo "Uninstalled. $SDIR/local.md is kept." ;;
+  *) st_set --slurpfile d "$DES" --argjson n "$total" '.managed = $d | .changelog = $n'
+    if [ "$CHANGES" -eq 0 ]; then echo "Nothing to change."; else echo "Applied $CHANGES change(s)."; fi
+    for o in $(jq -r '.orgs | keys[]' "$STATE"); do
+      f=$(st ".orgs[\"$o\"].folder")
+      if valid "$f/.claude/org.yaml"; then echo "  $o: applied ($f)"; else echo "  $o: not onboarded yet"; fi
+    done
+    for o in ${NEW_ORGS[@]+"${NEW_ORGS[@]}"}; do
+      f=$(st ".orgs[\"$o\"].folder"); r=()
+      while IFS= read -r d; do r+=("${d%/.git}"); done < <(find "$f" -mindepth 2 -maxdepth 3 -name .git -prune)
+      [ ${#r[@]} -gt 0 ] && valid "$f/.claude/org.yaml" || continue
+      [ "$(prompt "Document the ${#r[@]} repos of $o now (about 10 min each)? (y/n)" n)" = y ] || continue
+      for d in "${r[@]}"; do onboard "$o" "$d" repo; done
+    done ;;
+esac

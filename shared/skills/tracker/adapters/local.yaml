@@ -1,0 +1,3 @@
+# Tickets as markdown files in <org folder>/.tickets/ (G74): writes are plain file edits, with no rule to generate.
+requires: {}
+actions: {}

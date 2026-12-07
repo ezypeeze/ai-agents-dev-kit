@@ -1,0 +1,7 @@
+# Permission patterns per action, turned into ask rules when the org's gate is ask (G73).
+requires: { cli: [bkt] }
+actions:
+  commit: ["Bash(git commit *)"]
+  push: ["Bash(git push *)"]
+  pr: ["Bash(bkt *pr create*)"]
+  merge: ["Bash(bkt *pr merge*)"]

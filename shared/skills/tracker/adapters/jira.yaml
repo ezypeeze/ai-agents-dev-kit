@@ -1,0 +1,4 @@
+# Tools are relative to the MCP server; install.sh prefixes mcp__<server>__ (G73).
+requires: { mcp: atlassian }
+actions:
+  tracker_write: [addCommentToJiraIssue, transitionJiraIssue, editJiraIssue, createJiraIssue, addWorklogToJiraIssue]

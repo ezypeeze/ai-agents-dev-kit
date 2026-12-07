@@ -1,0 +1,14 @@
+# Stage contract (G75)
+
+A stage is one entry in the `stages` list of `org.yaml`: `{ id, skill, status, exit }`. `skill` runs it, `status` is the tracker's list or status name for it, and `exit` is the gate to move to the next stage (`go` or `ask`). `dev-kit` ships `define`, `plan`, `build`, `review`, `handoff`, `staging`, `release` and `done`; an org's own stage is a skill in the org folder's `.claude/skills/` that follows this contract.
+
+Every stage skill has these six parts, in this order:
+
+| Part | What it does |
+|---|---|
+| Entry | Reads the ticket (`dev-kit:tracker` `read`) and its PR (`dev-kit:git-host` `status`), and checks what must be true to start. If it is not, it says what is missing and stops. |
+| Work | The stage's own recipe. Every action with a gate in `org.yaml` follows it. |
+| Exit proof | What shows the stage is done: a command, an output or a link that could have failed. |
+| Gate | Applies `exit`: on `go` it moves the ticket (`move`) and reports; on `ask` it stops for the user's yes. |
+| Where we are | A note through `dev-kit:tracker` `comment` (in client mode, the local `.tickets/<KEY>.md`, G42), plus "what we learned and where it goes" (G11). |
+| Next | Proposes the next stage from the `stages` list, with the command to run it. |

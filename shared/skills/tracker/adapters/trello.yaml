@@ -1,0 +1,5 @@
+# Tools are relative to the MCP server; install.sh prefixes mcp__<server>__ (G73).
+# The write tool names are confirmed against the Trello MCP in K3 (G37); until then an ask gate asks for every tool.
+requires: { mcp: trello }
+actions:
+  tracker_write: ["*"]

@@ -1,0 +1,13 @@
+# Tracks only this org's config (G79). The repos inside, .worktrees/, .tickets/ and CLAUDE.local.md stay out.
+/*
+!/.gitignore
+!/AGENTS.md
+!/CLAUDE.md
+!/.mcp.json
+!/.claude/
+/.claude/settings.local.json
+# Project folders: onboard adds three lines per project, for example
+# !/<project>/
+# /<project>/*
+# !/<project>/AGENTS.md
+# !/<project>/CLAUDE.md

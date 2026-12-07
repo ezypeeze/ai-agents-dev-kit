@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# The kit's checks (G67, G82), run by the pre-commit hook (--staged) and by CI (whole history).
+#   scripts/check.sh [--staged]
+# Names come from outside the repo: $DEVKIT_DENYLIST (one word per line), the org names in the
+# installer's state and the git author names, so the check itself names no one.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+FAIL=0
+bad() { echo "check: $*" >&2; FAIL=1; }
+need() { command -v "$1" >/dev/null || bad "needs $1 on PATH"; }
+for t in shellcheck jq yq check-jsonschema gitleaks git; do need "$t"; done
+
+FILES=() SCRIPTS=() ORGS=() LINKS=()
+while IFS= read -r f; do
+  if [ -L "$f" ]; then LINKS+=("$f"); elif [ -f "$f" ]; then FILES+=("$f"); fi
+done < <(git ls-files -co --exclude-standard)
+while IFS= read -r f; do SCRIPTS+=("$f"); done < <(printf '%s\n' "${FILES[@]}" | grep -E '\.sh$|^\.githooks/|/hooks/[^/]+$' | grep -v '^herdr/')
+
+# Shell: shellcheck, and the line budgets (G2, G25).
+[ ${#SCRIPTS[@]} -eq 0 ] || shellcheck -S warning "${SCRIPTS[@]}" || bad "shellcheck failed"
+n=$(cat "${SCRIPTS[@]}" /dev/null | wc -l); [ "$n" -lt 500 ] || bad "scripts have $n lines (budget: under 500)"
+h=$(printf '%s\n' "${FILES[@]}" | grep '^herdr/' | grep -v '\.gitkeep$' | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l)
+[ "$h" -lt 400 ] || bad "herdr mods have $h lines (budget: under 400)"
+
+# Parse every JSON and YAML file; validate the schema and every org.yaml in the repo against it (G81).
+for f in "${FILES[@]}"; do
+  case $f in
+    *.json) jq empty "$f" 2>/dev/null || bad "$f is not valid JSON" ;;
+    *.yaml | *.yml) yq 'true' "$f" >/dev/null 2>&1 || bad "$f is not valid YAML" ;;
+  esac
+done
+check-jsonschema -q --check-metaschema shared/schema/org.schema.json || bad "the org schema is not valid"
+while IFS= read -r f; do ORGS+=("$f"); done < <(printf '%s\n' "${FILES[@]}" | grep -E '(^|/)(expected\.)?org\.yaml$')
+[ ${#ORGS[@]} -eq 0 ] || check-jsonschema -q --schemafile shared/schema/org.schema.json "${ORGS[@]}" || bad "an org.yaml fails the schema"
+
+# Every symlink resolves to a file inside the repo (G58).
+root=$(pwd -P)
+for l in ${LINKS[@]+"${LINKS[@]}"}; do
+  t=$(r=$(readlink "$l") && cd "$(dirname "$l")" && realpath "$r" 2>/dev/null) || { bad "$l is a broken link"; continue; }
+  [[ $t == "$root"/* ]] || bad "$l points outside the repo"
+done
+
+# No names, machine paths or emails anywhere in the repo (G71, G82).
+words=$(mktemp); trap 'rm -f "$words"' EXIT
+{ [ -f "${DEVKIT_DENYLIST:-$HOME/.config/ai-agents-dev-kit/denylist.txt}" ] && cat "${DEVKIT_DENYLIST:-$HOME/.config/ai-agents-dev-kit/denylist.txt}"
+  state=${XDG_CONFIG_HOME:-$HOME/.config}/ai-agents-dev-kit/state.json
+  [ -f "$state" ] && jq -r '.orgs | keys[]' "$state"
+  git log --format='%an' 2>/dev/null; git config user.name
+} | tr ' ' '\n' | sed 's/[[:space:]]//g' | awk 'length($0) >= 3' | sort -u > "$words"
+if [ -s "$words" ]; then
+  grep -nIiwF -f "$words" -- "${FILES[@]}" && bad "a name from the denylist, the state or the git authors is in the repo"
+fi
+grep -nIE '/(Users|home)/[A-Za-z0-9._-]+' -- "${FILES[@]}" && bad "a machine path is in the repo"
+grep -nIoE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' -- "${FILES[@]}" | grep -viE ':(git@|noreply|[^@]*@users\.noreply\.github\.com|[^@]*@example\.)' &&
+  bad "an email address is in the repo"
+
+# Secrets: the staged change before a commit, the whole history otherwise.
+if [ "${1:-}" = --staged ]; then gitleaks git --staged --no-banner -v >/dev/null || bad "gitleaks found a secret in the staged change"
+else gitleaks git --no-banner >/dev/null 2>&1 || bad "gitleaks found a secret in the history (run: gitleaks git -v)"; fi
+if [ -d .github/workflows ] && command -v actionlint >/dev/null; then actionlint || bad "actionlint failed"; fi
+
+[ "$FAIL" -eq 0 ] && echo "check: all passed"
+exit "$FAIL"
