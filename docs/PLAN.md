@@ -57,11 +57,15 @@ K0 done on 2026-12-07, proven in a sandbox `HOME`: run twice changes nothing; a 
 
 K1 done on 2026-12-07: the guard passes 16 cases in a scratch repo (secret reads, `.env.example` and worktree copies allowed, commit with no identity, with a review comment or a leak, push and `bkt` merge with a review comment, push after it is resolved); the plugin inventory lists the hook; `install.sh` applies the global rules and warns on an `ask` gate with no rule, in apply and in `--check`. The real permission prompts (`gh pr merge` asks, `.env` read refused) are checked in the K6 dry run, since they need a live session.
 
-K2 and K3 done on 2026-12-07 (G86): 23 skills, 3 agents and 2 hooks load in `dev-kit` (about 1,900 tokens always on); `dev-kit-client` loads its rules hook; the changelog hook prints one line only for a newer `[install]` entry; the evals `onboard-local` and `define-local` pass. Left from K3 for a live session: the Trello card and Jira issue checks, which need the real MCP servers (K6 dry run). K4 touches the user's own repos and K5 is on hold at the user's request.
+K2 and K3 done on 2026-12-07 (G86): 23 skills, 3 agents and 2 hooks load in `dev-kit` (about 1,900 tokens always on); `dev-kit-client` loads its rules hook; the changelog hook prints one line only for a newer `[install]` entry; the evals `onboard-local` and `define-local` pass. Left from K3 for a live session: the Trello card and Jira issue checks, which need the real MCP servers (K6 dry run). K4 and K5 followed later the same day.
 
 After K3 on 2026-12-07: an eval for every stage skill (G87) and the `/dev-kit:wide-build` workflow (G88); neither has run yet, both are in the final proof pass (`plugin details` has no workflow section, so the workflow loading is proved by typing `/dev-kit:wide-build`).
 
-Not proven yet: the interactive onboard handoff (G78; needs the onboard skill, K3), and install from the GitHub marketplace with links dereferenced into the cache (G52, G58; needs a push). Script budget: 489 of 500 lines used.
+K4 done on 2026-12-07: every own-org repo has a `docs/references/NN-how-to-prove.md`, each merged in its own PR; client-org repos got it local-only, ignored by git. Commands marked `(unverified)` in those files are run in the final proof pass.
+
+K5 done on 2026-12-07 (G89): the `dev-kit-orgs` sidebar mod and the `Dev kit` layout, linked by `install.sh` after one question; `scripts/check.sh` and Herdr's own mod check pass. Seeing it live with real orgs and agents is in the final proof pass.
+
+Not proven yet: the interactive onboard handoff (G78; needs the onboard skill, K3), and install from the GitHub marketplace with links dereferenced into the cache (G52, G58; needs a push). Script budget: 471 of 500 lines used.
 
 ## Cutover checklist (K6)
 
