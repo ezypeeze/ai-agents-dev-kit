@@ -2,9 +2,12 @@
 
 Run by hand before pushing a change to a skill; they spend plan usage (each case runs 3 times plus a no-plugin baseline), so CI never runs them. Each case builds a fake org in its workspace from `fixtures/orgs/<name>/manifest.yaml` with `fixtures/scaffold.sh`, which needs `--scaffold`: repos with their files, commits and tags, worktrees under `worktrees/<ticket>/<repo>`, the org's tickets in `.tickets/`, and, for every case but the two first-time onboards, `.claude/org.yaml` from `expected.org.yaml`. The eval run passes no `DEVKIT_*` variables, so prompts name the worktrees folder, and the services an offline run lacks (gh, bkt, Trello, Jira, Sentry) are described in the prompt as what they would answer.
 
+Run them on a copy with the links resolved, as the marketplace cache holds the plugin (G90): the run only lets the agent read inside the plugin's own folder, and `skills` and `agents` are links out of it.
+
 ```
-claude plugin eval providers/claude/plugins/dev-kit --scaffold --allow-tools Bash Write Edit --max-cost-usd 5
-claude plugin eval providers/claude/plugins/dev-kit --scaffold --allow-tools Bash Write Edit --case onboard-local --runs 1 --ablation none
+d=$(mktemp -d) && rsync -aL --exclude evals/results providers/claude/plugins/dev-kit "$d"/
+claude plugin eval "$d/dev-kit" --scaffold --allow-tools Read Bash Write Edit --max-cost-usd 5
+claude plugin eval "$d/dev-kit" --scaffold --allow-tools Read Bash Write Edit --case onboard-local --runs 1 --ablation none
 ```
 
 | Case | Fixture | Proves |
@@ -21,4 +24,4 @@ claude plugin eval providers/claude/plugins/dev-kit --scaffold --allow-tools Bas
 | `staging-own` | own org, a new error after the deploy | the stage stops and asks: fix forward or revert |
 | `release-own` | own org with tags `v1.2.0` (api) and `v0.5.0` (web) | api gets minor, web patch, and nothing is triggered |
 
-The prompts carry the grill answers, since an eval has no user. Results go to `evals/results/` (not versioned).
+`Read` is granted because onboard reads its template and schema, outside the run's workspace. The prompts carry the grill answers, since an eval has no user. Results go to the copy's `evals/results/`; add `--output-dir` to keep them elsewhere.

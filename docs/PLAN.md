@@ -59,7 +59,7 @@ K1 done on 2026-12-07: the guard passes 16 cases in a scratch repo (secret reads
 
 K2 and K3 done on 2026-12-07 (G86): 23 skills, 3 agents and 2 hooks load in `dev-kit` (about 1,900 tokens always on); `dev-kit-client` loads its rules hook; the changelog hook prints one line only for a newer `[install]` entry; the evals `onboard-local` and `define-local` pass. Left from K3 for a live session: the Trello card and Jira issue checks, which need the real MCP servers (K6 dry run). K4 and K5 followed later the same day.
 
-After K3 on 2026-12-07: an eval for every stage skill (G87) and the `/dev-kit:wide-build` workflow (G88); neither has run yet, both are in the final proof pass (`plugin details` has no workflow section, so the workflow loading is proved by typing `/dev-kit:wide-build`).
+After K3 on 2026-12-07: an eval for every stage skill (G87) and the `/dev-kit:wide-build` workflow (G88); the 11 evals passed once each in the final proof pass after the fixes of G90 (about $2); the workflow has not run yet (`plugin details` has no workflow section, so its loading is proved by typing `/dev-kit:wide-build`).
 
 K4 done on 2026-12-07: every own-org repo has a `docs/references/NN-how-to-prove.md`, each merged in its own PR; client-org repos got it local-only, ignored by git. Commands marked `(unverified)` in those files are run in the final proof pass.
 
