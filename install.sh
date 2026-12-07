@@ -138,10 +138,10 @@ ask_rules() { # Gates x adapters (G73): the permission patterns of every action 
   tr=$KIT/shared/skills/tracker/adapters/$(yq .tracker.adapter "$y").yaml
   srv=$(yq '.tracker.server // ""' "$y"); [ -n "$srv" ] || srv=$(yq '.requires.mcp // ""' "$tr")
   for g in $(yq '.gates | to_entries | .[] | select(.value == "ask") | .key' "$y"); do
-    yq ".actions.$g // [] | .[]" "$gh"
-    yq ".actions.$g // [] | .[]" "$tr" | while IFS= read -r t; do
+    r=$(yq ".actions.$g // [] | .[]" "$gh"; yq ".actions.$g // [] | .[]" "$tr" | while IFS= read -r t; do
       if [ "$t" = "*" ]; then echo "mcp__$srv"; else echo "mcp__${srv}__$t"; fi
-    done
+    done)
+    if [ -n "$r" ]; then echo "$r"; else say "$(yq .name "$y"): gate $g is ask, but no adapter rule enforces it (extra_ask can)"; fi
   done
   yq '.extra_ask // [] | .[]' "$y"
 }

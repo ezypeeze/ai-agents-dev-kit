@@ -4,8 +4,19 @@
       "Read(**/.env*)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
-      "Read(~/.claude.json)"
+      "Read(~/.claude.json)",
+      "Edit(~/.claude.json)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git * --no-verify*)"
     ],
-    "ask": []
+    "ask": [
+      "Bash(git reset --hard*)",
+      "Bash(git clean -*f*)",
+      "Bash(git branch -D *)",
+      "Bash(rm -rf *)"
+    ]
   }
 }
