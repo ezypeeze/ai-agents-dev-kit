@@ -1,0 +1,40 @@
+---
+name: onboard
+description: Set up an org, a project or a repo for the kit - discover repos, stacks, git hosts, trackers and services, grill the user on the flow and gates one question at a time, and write the org's files after a yes. Use when install.sh opens it ("/dev-kit:onboard org|project|repo"), or when the user says "onboard", "set up this org", "add a project", "document this repo".
+---
+
+# Onboard
+
+Scopes: `org` (this folder is an org), `project` (a folder inside the org that groups repos), `repo` (one repo). `org --reconfigure` starts from the existing `.claude/org.yaml` and asks only what should change. The machine (tools, logins, tokens) belongs to `install.sh`, never to this skill.
+
+**Without asking:** read the folder, run read-only commands (`git remote -v`, `git log`, `git branch -r`, manifests, `gh auth status`, `bkt auth status`). **Only after showing the diff and getting a yes:** write each group of files. **Never:** install anything, log in on the user's behalf, ask for or handle a token, or push (G77). The templates (`templates/`) and the schema (`org.schema.json`) are in this skill's folder.
+
+## org
+
+1. **Discover**, and show the findings as one short table before any question:
+   - Repos: folders with `.git` one or two levels down; projects: folders without `.git` that hold repos.
+   - Per repo: host from `git remote -v` (github.com → `github`, bitbucket → `bitbucket`, none → `local`), default branch (`git symbolic-ref refs/remotes/origin/HEAD`), branch names in use (`git branch -r`), merge style (`git log --merges` against squash subjects), stack (`package.json`, `*.csproj`, `app.json`, `pyproject.toml`, `go.mod`), CI (`.github/workflows/`, `bitbucket-pipelines.yml`), a release workflow (a `workflow_dispatch` with a bump input), services from dependencies and config (a Sentry SDK, `wrangler.toml`, Grafana or Prometheus config).
+   - Tracker hints: ticket keys in branch names and commit subjects (`[A-Z]+-[0-9]+`), tracker links in PR bodies.
+2. **MCP servers**: for the tracker and each service found, propose the vendor's official MCP server first, with its cost (most are free with an existing account) and the free alternative; look up the server's current URL or package in the vendor's docs now, never from memory. Show the `.mcp.json` entries; after the yes, write them and tell the user to run `/mcp` to authenticate each remote server. A server that needs a token goes in `local_mcp` instead (name, purpose, command, env, secret, how to get it with the least privilege); `install.sh` asks for its value.
+3. **Grill**, one question at a time with AskUserQuestion, recommended option first, each with its pros, cons and an example; skip what the discovery already settled:
+   - Does the tracker and the code belong to a client (`client`)?
+   - The stages and their order, starting from the template (define, plan, build, review, then `handoff` for a client org, `staging` and `release` when there are environments, then done); each stage's `status` name, read from the tracker once it is connected (its lists or statuses), never guessed.
+   - Gates: default `ask` for everything except commit and push; `merge` is always ask.
+   - Git: base branch, branch pattern (must contain `{ticket}`), merge type.
+   - Environments (how a change reaches each, what to watch and for how long) and release (versioning, bump, trigger).
+   - Where findings outside a ticket go (`ideas`), and any `extra_ask` (for example `Bash(ssh *)` for a server).
+4. **Write**, one group at a time, each as a diff with a yes:
+   - `.claude/org.yaml` from `templates/org/org.yaml`; validate it with `check-jsonschema --schemafile <schema> .claude/org.yaml` and fix until it passes.
+   - `AGENTS.md` from `templates/org/AGENTS.md` (who owns the tracker, branch and PR conventions, the `bkt` context name for Bitbucket) and `CLAUDE.md` holding only `@AGENTS.md`.
+   - `.mcp.json`.
+   - `CLAUDE.local.md` for what must stay on the machine: tracker site and IDs, accounts, reviewers, URLs, dashboards. It is never versioned.
+   - `.gitignore` from `templates/org/gitignore` plus three lines per project, only if the user keeps the org's config in git (G79).
+5. **Hand back**: list what was written and what is open, then say "Leave with /exit to return to install.sh, which validates the file, asks for tokens and applies it." If this session was not opened by `install.sh`, say to run `./install.sh` from the kit's clone.
+
+## project
+
+Write the project folder's `AGENTS.md` from `templates/project/AGENTS.md` (what the project is, how its repos relate, where its docs are) and its `CLAUDE.md` shim, after a yes; add the project's lines to the org's `.gitignore` when it exists.
+
+## repo
+
+Run skill `repo-context` on the repo: `AGENTS.md`, the `CLAUDE.md` shim and `docs/references/`, including "How to prove". In a client org (`client: true`) use its local-only mode. Write only after a yes; never commit.

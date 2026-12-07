@@ -57,7 +57,9 @@ K0 done on 2026-12-07, proven in a sandbox `HOME`: run twice changes nothing; a 
 
 K1 done on 2026-12-07: the guard passes 16 cases in a scratch repo (secret reads, `.env.example` and worktree copies allowed, commit with no identity, with a review comment or a leak, push and `bkt` merge with a review comment, push after it is resolved); the plugin inventory lists the hook; `install.sh` applies the global rules and warns on an `ask` gate with no rule, in apply and in `--check`. The real permission prompts (`gh pr merge` asks, `.env` read refused) are checked in the K6 dry run, since they need a live session.
 
-Not proven yet: the interactive onboard handoff (G78; needs the onboard skill, K3), and install from the GitHub marketplace with links dereferenced into the cache (G52, G58; needs a push). Script budget: 449 of 500 lines used; the changelog hook must fit in the rest.
+K2 and K3 done on 2026-12-07 (G86): 23 skills, 3 agents and 2 hooks load in `dev-kit` (about 1,900 tokens always on); `dev-kit-client` loads its rules hook; the changelog hook prints one line only for a newer `[install]` entry; the evals `onboard-local` and `define-local` pass. Left from K3 for a live session: the Trello card and Jira issue checks, which need the real MCP servers (K6 dry run). K4 touches the user's own repos and K5 is on hold at the user's request.
+
+Not proven yet: the interactive onboard handoff (G78; needs the onboard skill, K3), and install from the GitHub marketplace with links dereferenced into the cache (G52, G58; needs a push). Script budget: 489 of 500 lines used.
 
 ## Cutover checklist (K6)
 

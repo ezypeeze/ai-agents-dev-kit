@@ -1,0 +1,3 @@
+# Read-only health queries: no write actions, so no ask rules (G73).
+requires: { mcp: sentry }
+actions: {}
