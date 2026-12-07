@@ -19,6 +19,7 @@ The first stage of the org's flow (`stages` in `$DEVKIT_ORG_CONFIG`). Every stag
 3. Grill the user, one question at a time, only where the answer changes the outcome; recommended option first, each option with its pros, cons and an example. Decide the details yourself as the expert.
 4. Write the acceptance criteria as C1..Cn: each observable, each with how it will be proved (a command, a screen, a query) and each able to fail.
 5. Note what is out of scope and the open questions.
+6. Write it into the ticket with the org's ticket template and in its `language.tickets` (rules in `dev-kit:tracker`), even when the conversation is in another language.
 
 ## Exit proof
 

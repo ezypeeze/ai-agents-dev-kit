@@ -1,6 +1,7 @@
 schema: 1
 name: acme-shop
 client: false
+language: { tickets: pt-PT, prs: en, commits: en }
 stages:
   - { id: define,  skill: dev-kit:define,  status: Define,     exit: ask }
   - { id: plan,    skill: dev-kit:plan,    status: Plan,       exit: ask }
