@@ -12,6 +12,7 @@ KIT=$(cd "$(dirname "$0")" && pwd -P)
 CONF=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 SDIR=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME
 STATE=$SDIR/state.json
+HERDR=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
 SCHEMA=$KIT/shared/schema/org.schema.json
 MODE=${1:---apply}
 CHANGES=0 ORG="" NEW_ORGS=()
@@ -161,6 +162,10 @@ desired() {
   done
   L "$CONF/CLAUDE.md" "$root/shared/global/AGENTS.md"
   [ -d "$KIT/.git" ] && L "$KIT/.git/hooks/pre-commit" "$KIT/.githooks/pre-commit"
+  # Herdr (optional, G70): each mod folder and layout linked into Herdr's home, where Herdr looks for them.
+  if [ "$(st .herdr)" = y ] && [ -d "$HERDR" ]; then
+    for d in "$root"/herdr/mods/* "$root"/herdr/layouts/*.json; do [ -e "$d" ] && L "$HERDR/${d#"$root"/herdr/}" "$d"; done
+  fi
   for o in $(jq -r '.orgs | keys[]' "$STATE"); do
     ORG=$o f=$(st ".orgs[\"$o\"].folder") y=$f/.claude/org.yaml sl=$f/.claude/settings.local.json
     # An org whose config is not valid now keeps what was applied before, so a typo prunes nothing.
@@ -277,6 +282,9 @@ esac
 
 if [ "$MODE" != --uninstall ]; then
   orgs
+  if [ -d "$HERDR" ]; then
+    answer '["herdr"]' "Install the kit's Herdr layout (orgs sidebar)? (y/n)" y
+  fi
   if [ ! -f "$SDIR/local.md" ]; then
     if [ "$MODE" = --check ]; then say "would create $SDIR/local.md"; CHANGES=$((CHANGES + 1))
     else cp "$KIT/templates/local.md" "$SDIR/local.md"; say "created $SDIR/local.md: describe this machine there"; fi
