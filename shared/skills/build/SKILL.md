@@ -20,6 +20,8 @@ Follows the six parts of every stage. Builders never commit: the user reviews th
 3. Run `/simplify`, then `/code-review high --fix`; add `/security-review` when the ticket touches a trust boundary (HTTP, auth, uploads, queues, webhooks, secrets).
 4. Run the `verifier` subagent: it proves each criterion with a check that could fail and reports pass or fail with the evidence.
 
+Wide tickets (the plan spans several repos or many criteria): when the user types `/dev-kit:wide-build`, pass it `args` from the approved plan, `{ticket, criteria: [{id, text, proof}], slices: [{repo, worktree, change, criteria: [ids]}]}` with absolute worktree paths. It runs steps 1, 2 and 4 for every slice; read its result, then do step 3 yourself. Never start it unasked: it costs far more tokens than subagents (G55).
+
 ## Exit proof
 
 - Every criterion passes with evidence; lint and tests green in each repo; `git status` shows the change uncommitted in each worktree.
