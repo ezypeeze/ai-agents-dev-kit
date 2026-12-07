@@ -1,0 +1,11 @@
+{
+  "description": "The guard (G10): what permission rules cannot express.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh", "timeout": 30 }]
+      }
+    ]
+  }
+}

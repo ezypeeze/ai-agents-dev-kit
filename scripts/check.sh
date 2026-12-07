@@ -14,7 +14,7 @@ FILES=() SCRIPTS=() ORGS=() LINKS=()
 while IFS= read -r f; do
   if [ -L "$f" ]; then LINKS+=("$f"); elif [ -f "$f" ]; then FILES+=("$f"); fi
 done < <(git ls-files -co --exclude-standard)
-while IFS= read -r f; do SCRIPTS+=("$f"); done < <(printf '%s\n' "${FILES[@]}" | grep -E '\.sh$|^\.githooks/|/hooks/[^/]+$' | grep -v '^herdr/')
+while IFS= read -r f; do SCRIPTS+=("$f"); done < <(printf '%s\n' "${FILES[@]}" | grep -E '\.sh$|^\.githooks/' | grep -v '^herdr/')
 
 # Shell: shellcheck, and the line budgets (G2, G25).
 [ ${#SCRIPTS[@]} -eq 0 ] || shellcheck -S warning "${SCRIPTS[@]}" || bad "shellcheck failed"

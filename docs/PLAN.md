@@ -55,7 +55,9 @@ Check every layout choice against the Claude Code docs while building it: plugin
 
 K0 done on 2026-12-07, proven in a sandbox `HOME`: run twice changes nothing; a renamed item is pruned and re-applied; `--check` after removing one ask rule reports exactly that rule and exits 1; an org with an invalid `org.yaml` is not applied and its errors are shown; `--uninstall` restores the sandbox (the org's `.git` and `local.md` are kept on purpose); the generated ask rules match gates × adapters; the org's git repo tracks only its config. `comments`, reached through the `skills` → `shared/skills` link, is in the inventory of `claude --plugin-dir … plugin details dev-kit`. `scripts/check.sh` passes, and fails on a planted name, a planted home path and an invalid `org.yaml`.
 
-Not proven yet: the interactive onboard handoff (G78; needs the onboard skill, K3), and install from the GitHub marketplace with links dereferenced into the cache (G52, G58; needs a push). Script budget: 394 of 500 lines used, so the guard and the changelog hook must fit in about 100.
+K1 done on 2026-12-07: the guard passes 16 cases in a scratch repo (secret reads, `.env.example` and worktree copies allowed, commit with no identity, with a review comment or a leak, push and `bkt` merge with a review comment, push after it is resolved); the plugin inventory lists the hook; `install.sh` applies the global rules and warns on an `ask` gate with no rule, in apply and in `--check`. The real permission prompts (`gh pr merge` asks, `.env` read refused) are checked in the K6 dry run, since they need a live session.
+
+Not proven yet: the interactive onboard handoff (G78; needs the onboard skill, K3), and install from the GitHub marketplace with links dereferenced into the cache (G52, G58; needs a push). Script budget: 449 of 500 lines used; the changelog hook must fit in the rest.
 
 ## Cutover checklist (K6)
 
