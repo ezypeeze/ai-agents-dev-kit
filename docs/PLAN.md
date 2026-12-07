@@ -1,6 +1,6 @@
 # Build plan
 
-Decisions are in `DECISIONS.md`. Estimate: about 26 hours. Each phase ends with a local commit, a clean `scripts/check.sh` (which runs `gitleaks`), a `CHANGELOG.md` entry when the user would notice the change, and this file updated.
+Decisions are in `DECISIONS.md`. Estimate: about 26 hours. Each phase ends with a branch and a PR to `main` (G84), a clean `scripts/check.sh` (which runs `gitleaks`), a `CHANGELOG.md` entry when the user would notice the change, and this file updated.
 
 ## Layout target
 
