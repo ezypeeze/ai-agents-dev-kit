@@ -1,0 +1,14 @@
+# Fake client org for evals (G80): made-up names only.
+base: dev
+repos:
+  - name: billing-service
+    remote: git@bitbucket.org:client-bank/billing-service.git
+    files:
+      Billing.csproj: '<Project Sdk="Microsoft.NET.Sdk.Web"><PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup></Project>'
+      bitbucket-pipelines.yml: "pipelines:\n  default: []\n"
+    commits: ["BANK-101 Add invoice export", "BANK-107 Fix rounding"]
+  - name: portal
+    remote: git@bitbucket.org:client-bank/portal.git
+    files:
+      package.json: '{"name":"portal","dependencies":{"react":"19.0.0"}}'
+    commits: ["BANK-110 New dashboard"]

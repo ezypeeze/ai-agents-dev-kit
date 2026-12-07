@@ -1,0 +1,8 @@
+{
+  "description": "Puts the client org rules in every session of a client org (G42, G47).",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "cat \"${CLAUDE_PLUGIN_ROOT}/rules.md\"", "timeout": 10 }] }
+    ]
+  }
+}

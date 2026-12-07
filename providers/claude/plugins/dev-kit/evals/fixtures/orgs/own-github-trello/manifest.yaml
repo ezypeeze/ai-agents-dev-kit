@@ -1,0 +1,15 @@
+# Fake own org for evals (G80): made-up names only.
+base: develop
+repos:
+  - name: api
+    remote: git@github.com:acme-shop/api.git
+    files:
+      package.json: '{"name":"api","dependencies":{"@sentry/node":"8.0.0","fastify":"5.0.0"}}'
+      .github/workflows/create-release.yml: "on:\n  workflow_dispatch:\n    inputs:\n      bump: { type: choice, options: [patch, minor, major] }\njobs: {}\n"
+    commits: ["feat: add login (SHOP-12)", "fix: refresh tokens (SHOP-15)"]
+  - name: web
+    remote: git@github.com:acme-shop/web.git
+    files:
+      package.json: '{"name":"web","dependencies":{"@sentry/vue":"8.0.0","vue":"3.5.0"}}'
+      wrangler.toml: 'name = "web"'
+    commits: ["feat: checkout page (SHOP-20)"]

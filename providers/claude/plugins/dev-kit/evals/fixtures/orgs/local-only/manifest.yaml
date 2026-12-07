@@ -1,0 +1,13 @@
+# Fake minimal org for evals (G80): no git host, tickets as local files.
+base: main
+org_yaml: true
+repos:
+  - name: notes-app
+    files:
+      package.json: '{"name":"notes-app","scripts":{"test":"node --test"}}'
+      test/app.test.js: "import test from 'node:test';\ntest('ok', () => {});\n"
+    commits: ["feat: first notes screen"]
+  - name: sync-tool
+    files:
+      go.mod: "module sync-tool\n\ngo 1.23\n"
+    commits: ["feat: sync once a day"]

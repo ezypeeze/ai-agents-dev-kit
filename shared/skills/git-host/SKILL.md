@@ -1,0 +1,30 @@
+---
+name: git-host
+description: Branches, pull requests, CI status, review comments, merges and releases through one contract, whatever the git host is (GitHub, Bitbucket or a local repo). Stage skills call it by operation. Use whenever a work branch, PR, CI run, merge or release is involved.
+---
+
+# Git host
+
+The contract is fixed; the adapter is the org's. Never open, merge or release another way.
+
+`$DEVKIT_ORG_CONFIG` is the org's `org.yaml`; when it is unset, use `.claude/org.yaml` in the session's folder or the nearest folder above it.
+
+1. Read the settings: `yq '.git' "$DEVKIT_ORG_CONFIG"` (`adapter`, `base`, `branch` pattern, `merge` type) and `yq '.release' "$DEVKIT_ORG_CONFIG"`.
+2. Read `adapters/<adapter>.md` in this skill's folder and follow its recipe for the operation.
+
+| Operation | Input | Output |
+|---|---|---|
+| `branch` | absolute repo path, ticket key, type, slug | the worktree path and branch |
+| `open-pr` | worktree path, title, body | the PR URL |
+| `status` | PR or branch | state, CI checks, mergeability, conflicts |
+| `comments` | PR | review comments, unresolved first |
+| `merge` | PR | the merge commit |
+| `release` | repo, bump | the release run or tag |
+
+## Rules for every adapter
+
+- `branch`: fetch first, then `git -C "<repo>" worktree add "$DEVKIT_WORKTREES/<ticket>/<repo name>" -b <branch> origin/<base>`, with the branch from the `branch` pattern (`{type}`, `{ticket}`, `{slug}`: lowercase, hyphens, under 40 characters). Paths are always absolute (G46).
+- `open-pr` pushes the work branch first; title and body follow the org's `AGENTS.md`; the body lists the criteria and their proof.
+- `merge` is always ask (G32), uses the org's merge type, and never runs on a red CI or with a review comment left (the guard refuses it).
+- `release` runs only the trigger in `release.trigger`, behind the `release` gate.
+- Push, PR, merge and release follow the gates of the same names; the adapter's permission patterns are the ask rules (G73).

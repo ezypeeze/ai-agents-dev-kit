@@ -1,0 +1,37 @@
+---
+name: build
+description: Build stage of a ticket - implement the approved plan in the ticket's worktrees with builder subagents, verify every criterion with proof, and leave the change uncommitted for the user's review. Use when the user says "build", "implement", or after a plan is approved (in any language).
+---
+
+# Build
+
+Follows the six parts of every stage. Builders never commit: the user reviews the working tree first (G45).
+
+## Entry
+
+- `dev-kit:tracker` `read`: the ticket needs criteria and an approved plan (in its comments or the local ticket file). If not, stop and propose `/dev-kit:plan`.
+- For each repo in the plan, create the worktree with `dev-kit:git-host` `branch` (absolute path under `$DEVKIT_WORKTREES/<ticket>/<repo>`). Copy the base checkout's gitignored `.env*` files into it with `cp` (never print them).
+- Write a completion condition the user can paste as `/goal …` for an unattended build: every criterion proved, lint and tests green, nothing committed, a turn limit. Only the user types `/goal`.
+
+## Work
+
+1. Run one `builder` subagent per slice, in parallel where the plan allows, each with the absolute worktree path, its slice, the criteria it serves and the repo's commands from `AGENTS.md`.
+2. When builders return, read their diffs. Fix what is wrong at the root cause; never weaken a test or a control to pass.
+3. Run `/simplify`, then `/code-review high --fix`; add `/security-review` when the ticket touches a trust boundary (HTTP, auth, uploads, queues, webhooks, secrets).
+4. Run the `verifier` subagent: it proves each criterion with a check that could fail and reports pass or fail with the evidence.
+
+## Exit proof
+
+- Every criterion passes with evidence; lint and tests green in each repo; `git status` shows the change uncommitted in each worktree.
+
+## Gate
+
+- Apply `exit` from `org.yaml`. On a failed criterion, loop back to work; after two failed rounds, stop and ask the user.
+
+## Where we are
+
+- `dev-kit:tracker` `tick` each criterion with its proof, then `comment`: what changed per repo, what was verified, what is left. Then "what we learned and where it goes".
+
+## Next
+
+- `/dev-kit:review <ticket>`: the user reads the working-tree diff against the base and leaves review comments.
