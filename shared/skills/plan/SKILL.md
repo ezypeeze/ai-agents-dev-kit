@@ -18,7 +18,7 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 2. Map every criterion to its proof: the command or check, in which repo, against which environment.
 3. Name the one-way doors (contracts, schemas, public APIs, data migrations) and handle them with skill `decide`.
 4. Order the slices; mark the ones that can run in parallel builders.
-5. Size it: when it spans several repos or many criteria, say the saved wide-build workflow fits and that only the user starts it.
+5. Size it: when it spans several repos or many criteria, say the saved workflow fits (`/dev-kit:wide-build`, typed by the user at build time) and what it costs compared with plain subagents.
 
 ## Exit proof
 

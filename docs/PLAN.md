@@ -59,6 +59,8 @@ K1 done on 2026-12-07: the guard passes 16 cases in a scratch repo (secret reads
 
 K2 and K3 done on 2026-12-07 (G86): 23 skills, 3 agents and 2 hooks load in `dev-kit` (about 1,900 tokens always on); `dev-kit-client` loads its rules hook; the changelog hook prints one line only for a newer `[install]` entry; the evals `onboard-local` and `define-local` pass. Left from K3 for a live session: the Trello card and Jira issue checks, which need the real MCP servers (K6 dry run). K4 touches the user's own repos and K5 is on hold at the user's request.
 
+After K3 on 2026-12-07: an eval for every stage skill (G87) and the `/dev-kit:wide-build` workflow (G88); neither has run yet, both are in the final proof pass (`plugin details` has no workflow section, so the workflow loading is proved by typing `/dev-kit:wide-build`).
+
 Not proven yet: the interactive onboard handoff (G78; needs the onboard skill, K3), and install from the GitHub marketplace with links dereferenced into the cache (G52, G58; needs a push). Script budget: 489 of 500 lines used.
 
 ## Cutover checklist (K6)
