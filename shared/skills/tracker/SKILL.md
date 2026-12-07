@@ -20,6 +20,11 @@ The contract is fixed; the adapter is the org's. Never call a tracker's tools or
 | `tick` | ticket key, criterion id, proof | the criterion's new state; the proof is a command, output or link that could have failed |
 | `create` | title, description, list or type, optional parent | the new key; findings outside a ticket go to `ideas` |
 
+## Writing
+
+- Every text written to a ticket (title, description, criteria, comments, the local ticket file) is in `language.tickets` of `org.yaml` (a BCP 47 tag; missing means `en`), whatever language the session speaks.
+- `create`, and define when it fills a ticket, follow the org's ticket template: `<org folder>/.claude/templates/ticket.md`, else `templates/ticket.md` in this skill's folder. On a client's tracker follow the format its issues already use.
+
 ## Client mode
 
 When `client: true` the tracker belongs to the client (G42):

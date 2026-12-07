@@ -23,10 +23,12 @@ Scopes: `org` (this folder is an org), `project` (a folder inside the org that g
    - Git: base branch, branch pattern (must contain `{ticket}`), merge type.
    - Environments (how a change reaches each, what to watch and for how long) and release (versioning, bump, trigger).
    - Where findings outside a ticket go (`ideas`), and any `extra_ask` (for example `Bash(ssh *)` for a server).
+   - The language of each artifact (`language`: tickets, prs, commits, code_comments, docs), as one question: all English (recommended for code, PRs and commits), tickets in the user's language and the rest English, or per artifact. Read the language the tracker's tickets, the PRs and the commit history already use, and offer that first.
 4. **Write**, one group at a time, each as a diff with a yes:
    - `.claude/org.yaml` from `templates/org/org.yaml`; validate it with `check-jsonschema --schemafile <schema> .claude/org.yaml` and fix until it passes.
    - `AGENTS.md` from `templates/org/AGENTS.md` (who owns the tracker, branch and PR conventions, the `bkt` context name for Bitbucket) and `CLAUDE.md` holding only `@AGENTS.md`.
    - `.mcp.json`.
+   - `.claude/templates/ticket.md`, `pr.md` and `commit.md` from `templates/org/templates/`, written in each artifact's language (headings included) and fitted to the org: the tracker's fields, how criteria are proved in its stacks, the release and rollback story of its environments. Skip `pr.md` in repos that already carry a PR template; in a client org skip `ticket.md`, since tickets follow the client's format.
    - `CLAUDE.local.md` for what must stay on the machine: tracker site and IDs, accounts, reviewers, URLs, dashboards. It is never versioned.
    - `.gitignore` from `templates/org/gitignore` plus three lines per project, only if the user keeps the org's config in git (G79).
 5. **Hand back**: list what was written and what is open, then say "Leave with /exit to return to install.sh, which validates the file, asks for tokens and applies it." If this session was not opened by `install.sh`, say to run `./install.sh` from the kit's clone.

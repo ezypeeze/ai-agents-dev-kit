@@ -4,6 +4,12 @@
 schema: 1
 name: example
 client: false
+language:                   # per artifact, BCP 47 (en, pt-PT, es); a missing key is en (G91)
+  tickets: en
+  prs: en
+  commits: en
+  code_comments: en
+  docs: en
 stages:                     # in order; status is the tracker's name for the stage (G75)
   - { id: define, skill: dev-kit:define, status: Define, exit: ask }
   - { id: plan,   skill: dev-kit:plan,   status: Plan,   exit: ask }

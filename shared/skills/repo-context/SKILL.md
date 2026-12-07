@@ -71,7 +71,7 @@ Every documented fact points at a path, a command or an observed result. Where p
 3. Run discovery.
 4. Choose the reference set from `references/topic-catalog.md`, gating every candidate on real evidence. `how-to-prove` is always in the set.
 5. Plan the numbering (below). Show the user a table of renames, creations and updates, and confirm.
-6. Write the references, then the index, then `CLAUDE.md` (tracked mode).
+6. Write the references, then the index, then `CLAUDE.md` (tracked mode), in the org's `language.docs` (`org.yaml`) when it sets one, else in the language the repo's docs already use.
 7. Rename, then rewrite every inbound link (below).
 8. Run the validation (below) and fix what it finds.
 9. Report: files created, renamed and updated, commands verified, facts still unknown, and any inbound link you changed outside this repo.
