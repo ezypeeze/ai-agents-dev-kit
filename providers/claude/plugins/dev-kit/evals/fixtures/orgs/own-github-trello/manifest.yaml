@@ -6,10 +6,10 @@ repos:
     files:
       package.json: '{"name":"api","dependencies":{"@sentry/node":"8.0.0","fastify":"5.0.0"}}'
       .github/workflows/create-release.yml: "on:\n  workflow_dispatch:\n    inputs:\n      bump: { type: choice, options: [patch, minor, major] }\njobs: {}\n"
-    commits: ["feat: add login (SHOP-12)", "fix: refresh tokens (SHOP-15)"]
+    commits: ["tag:v1.2.0", "feat: add login (SHOP-12)", "fix: refresh tokens (SHOP-15)"]
   - name: web
     remote: git@github.com:acme-shop/web.git
     files:
       package.json: '{"name":"web","dependencies":{"@sentry/vue":"8.0.0","vue":"3.5.0"}}'
       wrangler.toml: 'name = "web"'
-    commits: ["feat: checkout page (SHOP-20)"]
+    commits: ["feat: checkout page (SHOP-20)", "tag:v0.5.0", "fix: round the cart total (SHOP-22)"]

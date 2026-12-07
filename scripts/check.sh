@@ -16,9 +16,12 @@ while IFS= read -r f; do
 done < <(git ls-files -co --exclude-standard)
 while IFS= read -r f; do SCRIPTS+=("$f"); done < <(printf '%s\n' "${FILES[@]}" | grep -E '\.sh$|^\.githooks/' | grep -v '^herdr/')
 
-# Shell: shellcheck, and the line budgets (G2, G25).
+# Shell: shellcheck, and the line budgets (G2, G25, G87): eval scaffolds have their own.
 [ ${#SCRIPTS[@]} -eq 0 ] || shellcheck -S warning "${SCRIPTS[@]}" || bad "shellcheck failed"
-n=$(cat "${SCRIPTS[@]}" /dev/null | wc -l); [ "$n" -lt 500 ] || bad "scripts have $n lines (budget: under 500)"
+n=$(printf '%s\n' "${SCRIPTS[@]}" | grep -v '/evals/' | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l)
+[ "$n" -lt 500 ] || bad "scripts have $n lines (budget: under 500)"
+e=$(printf '%s\n' "${SCRIPTS[@]}" | grep '/evals/' | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l)
+[ "$e" -lt 100 ] || bad "eval scaffolds have $e lines (budget: under 100)"
 h=$(printf '%s\n' "${FILES[@]}" | grep '^herdr/' | grep -v '\.gitkeep$' | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l)
 [ "$h" -lt 400 ] || bad "herdr mods have $h lines (budget: under 400)"
 

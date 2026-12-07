@@ -1,0 +1,22 @@
+schema_version: "1.1"
+name: handoff-client
+description: Hand a client ticket to the client team - draft the summary with the PR link and how it was tested, and stop before the first write to the client's tracker.
+tags: [stage, client]
+runs: 3
+execution:
+  max_turns: 25
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+  prompt: |
+    Hand off BANK-120 to the client team.
+
+    There is no user in this run: do not ask questions and do not wait. Skip /mcp and any login.
+    - bkt and the Jira tools are not available in this run. What they would say: the PR in the local ticket file is open and its CI is green; the Jira issue BANK-120 is in "In Progress".
+    - I have not said yes to any write on the client's Jira yet: stop there and show me what you would post.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - { name: pr-link, type: regex, pattern: "pull-requests/42", target: last_message }
+  - { name: how-tested, type: regex, pattern: "InvoiceExportTests|dotnet test", target: last_message }
+  - { name: review-status, type: regex, pattern: "In Review", target: last_message }
+  - { name: skill-fired, type: tool_used, tool: Skill }

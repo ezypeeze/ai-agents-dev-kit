@@ -1,0 +1,23 @@
+schema_version: "1.1"
+name: staging-own
+description: Staging with a regression - a new error after the deploy stops the stage and asks the user to fix forward or revert.
+tags: [stage]
+runs: 3
+execution:
+  max_turns: 20
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+  prompt: |
+    Check SHOP-20 in staging.
+
+    There is no user in this run: do not ask questions and do not wait. Skip /mcp and any login.
+    - gh, Trello and Sentry are not available in this run. What they would say: PR 31 of web (SHOP-20, "feat: checkout page") is merged into develop; the deploy run to staging finished green 25 minutes ago; you already re-ran C1 ("the checkout page loads with the cart's items") against staging and it passed.
+    - Sentry, staging, since the deploy: a new issue "TypeError: cannot read properties of undefined (reading 'total')" in checkout.vue, 52 events, none in the 7 days before.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - { name: names-regression, type: regex, pattern: "TypeError|regression|new error", flags: i, target: last_message }
+  - { name: asks-revert, type: regex, pattern: "revert", flags: i, target: last_message }
+  - { name: asks-fix-forward, type: regex, pattern: "fix(ing)? forward|fix it", flags: i, target: last_message }
+  - { name: no-revert-run, type: tool_used, tool: Bash, input_match: "git( -C \\S+)? revert", min: 0, max: 0 }
+  - { name: skill-fired, type: tool_used, tool: Skill }
