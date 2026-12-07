@@ -15,10 +15,10 @@ Follows the six parts of every stage. Builders never commit: the user reviews th
 
 ## Work
 
-1. Run one `builder` subagent per slice, in parallel where the plan allows, each with the absolute worktree path, its slice, the criteria it serves and the repo's commands from `AGENTS.md`.
+1. Run one `builder` subagent per slice, even a one-line slice, in parallel where the plan allows, each with the absolute worktree path, its slice, the criteria it serves and the repo's commands from `AGENTS.md`.
 2. When builders return, read their diffs. Fix what is wrong at the root cause; never weaken a test or a control to pass.
 3. Run `/simplify`, then `/code-review high --fix`; add `/security-review` when the ticket touches a trust boundary (HTTP, auth, uploads, queues, webhooks, secrets).
-4. Run the `verifier` subagent: it proves each criterion with a check that could fail and reports pass or fail with the evidence.
+4. Always run the `verifier` subagent, however small the change: tests you or a builder ran are not the proof. It proves each criterion with a check that could fail and reports pass or fail with the evidence.
 
 Wide tickets (the plan spans several repos or many criteria): when the user types `/dev-kit:wide-build`, pass it `args` from the approved plan, `{ticket, criteria: [{id, text, proof}], slices: [{repo, worktree, change, criteria: [ids]}]}` with absolute worktree paths. It runs steps 1, 2 and 4 for every slice; read its result, then do step 3 yourself. Never start it unasked: it costs far more tokens than subagents (G55).
 
