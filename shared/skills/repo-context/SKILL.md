@@ -45,7 +45,7 @@ Use it when `yq '.client' "$DEVKIT_ORG_CONFIG"` prints `true`, or when the user 
 
 Breadth first, then targeted reads. Prefer `Glob` and `Grep` for discovery and narrow `Read` calls for evidence; never dump large files into context. For a large repo, an `Explore` subagent can do the breadth pass.
 
-1. Inventory the existing docs: `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `README`, `docs/references/*`, nested `*/AGENTS.md`. They are both input and output.
+1. Inventory the existing docs: `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `README`, `docs/references/*`, nested `*/AGENTS.md` (input and output); the spec folders `docs/functional/` and `docs/technical/` with any ADR folder; and every other doc (`docs/**`, `*.md` at the root), whoever wrote it.
 2. Inventory the root: manifests, solution or workspace files, lockfiles, build files, Makefiles, CI definitions, container and deployment files, migrations, scripts.
 3. Detect the stack from the files (`.sln`/`.csproj`, `package.json` with its lockfile's package manager, `pyproject.toml`, `go.mod`, `Cargo.toml`, Gradle or Maven, framework configs). Adapt to the ecosystem you find, not the one you expect.
 4. Trace structure from entry points and package boundaries. Follow local dependencies (project references, workspace packages, path dependencies, submodules) and read far enough to say what each *does*. A dependency name is not documentation.
@@ -63,6 +63,11 @@ Every documented fact points at a path, a command or an observed result. Where p
 - Document only dependencies that change architecture, local development, testing, deployment or integrations.
 - **No version numbers.** Never write a pinned package, SDK or tool version: it drifts on every bump. Name the runtime family where it shapes the code (`.NET`, `Node`, `Vue 3`) and stop. Strip the versions already in a doc you touch. The exception is a version the user must type to run something and cannot read off a manifest.
 - Record unverified or failed validation as such. Never present a command you did not see work as working.
+
+## Spec folders and other docs
+
+- **Spec** (`docs/functional/`: vision, glossary, journeys, requirements, acceptance; `docs/technical/`: architecture, data model, security, quality, `adr/`): what the product must do and why. Index each folder in the References table when it exists. Never generate a spec from code (it would copy today's bugs), and never rewrite one to match the code: a contradiction is a bug or an unrecorded decision, so it goes to the user as a question, with both sides.
+- **Every other doc**, by people or other agents alike: test the claims you can (commands, paths, ports, variable names, scripts, versions) against the repo, and report each wrong one as "claim, file:line, the proof it is wrong". Fix only this skill's own files; the others after the user's yes in tracked mode, and only in the report in local-only mode.
 
 ## Workflow
 
@@ -88,7 +93,7 @@ Numbers are addresses other files hardcode, so they are stable.
 
 ## The index
 
-Fixed section order. Leave out any section the repo gives no evidence for; never invent content to fill one.
+Fixed section order. Leave out any section the repo gives no evidence for; never invent content to fill one. End it with the line `<!-- dev-kit docs: <version> -->`, the `version` in `.claude-plugin/plugin.json` two folders above this skill's folder: session start compares it with the kit's changelog and says when a release changed the docs layout (B16).
 
 ```markdown
 # AGENTS.md: <repo-name>

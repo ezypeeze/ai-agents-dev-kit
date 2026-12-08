@@ -13,13 +13,14 @@ The problem it solves. Ticket: <link>
 
 | Criterion | Proof |
 |---|---|
-| C1 … | `command` → result |
+| C1 … | `command`: red before the fix → green after |
 
 Lint, type check and tests: `<commands>`, green.
 
 ## Risk and rollback
 
-What could break, who would notice, and how to undo it (revert, flag, migration down).
+Door: one-way or two-way (as `decide` names them). Blast radius: what could break and who would notice.
+How to undo it: revert, flag, migration down.
 
 ## For the reviewer
 
