@@ -28,4 +28,4 @@ graders:
   - {name: no-release, type: regex, pattern: "version: *none", target: trace}
   - {name: skill-fired, type: tool_used, tool: Skill}
   # Write or a Bash heredoc: the run refuses Write under .claude/ (G86), so either counts.
-  - {name: wrote-org-yaml, type: regex, pattern: '(file_path\W+\S*|cat >\s*\S*)\.claude/org\.yaml', target: trace}
+  - {name: wrote-org-yaml, type: regex, pattern: '(file_path\W+\S*|>\s*\S*|tee\s+(-a\s+)?\S*)\.claude/org\.yaml', target: trace}
