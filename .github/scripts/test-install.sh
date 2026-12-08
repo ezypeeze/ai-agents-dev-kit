@@ -22,12 +22,13 @@ i --check && fail "--check missed a removed deny rule"
 # An org with its own git-host adapter (G98) and an extra deny rule: both reach the org's settings.
 o=$t/sandbox/org && mkdir -p "$o/.claude/adapters/git-host" "$o/r1/.git" "$o/r2/.git"
 sed 's/adapter: local, base/adapter: forge, base/' "$t/kit/providers/claude/plugins/dev-kit/evals/fixtures/orgs/local-only/expected.org.yaml" > "$o/.claude/org.yaml"
-echo 'extra_deny: ["Bash(vault kv get *)"]' >> "$o/.claude/org.yaml"
+printf 'extra_deny: ["Bash(vault kv get *)"]\nwiki: ~/w\nknowledge: [{ adapter: confluence }]\n' >> "$o/.claude/org.yaml"
 printf 'requires: { cli: [] }\nactions: { merge: ["Bash(forge merge *)"] }\n' > "$o/.claude/adapters/git-host/forge.yaml"
 jq --arg f "$o" '.orgs.solo = {folder: $f, worktrees: ($f + "/.wt"), git: "n"}' "$XDG_CONFIG_HOME/ai-agents-dev-kit/state.json" > "$t/st.json" && cp "$t/st.json" "$XDG_CONFIG_HOME/ai-agents-dev-kit/state.json"
 i || { cat "$t/out.log"; fail "the run with an org failed"; }
 jq -e '(.permissions.ask | index("Bash(forge merge *)")) and (.permissions.deny | index("Bash(vault kv get *)"))' "$o/.claude/settings.json" > /dev/null ||
   { cat "$t/out.log"; fail "the org adapter's ask rule or the extra deny rule is missing"; }
+jq -e --arg w "$HOME/w" '.env.DEVKIT_WIKI == $w' "$o/.claude/settings.local.json" > /dev/null || fail "the org's own wiki is not in its settings (G99)"
 i --uninstall || { cat "$t/out.log"; fail "--uninstall failed"; }
 [ ! -e "$CLAUDE_CONFIG_DIR/CLAUDE.md" ] || fail "--uninstall left the global link"
 jq -e '. == {"theme":"dark"}' "$s" > /dev/null || { cat "$s"; fail "--uninstall did not restore the settings"; }

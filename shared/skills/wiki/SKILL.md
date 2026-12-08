@@ -1,6 +1,6 @@
 ---
 name: wiki
-description: Find and save knowledge in the user's wiki ($DEVKIT_WIKI) and private notes ($DEVKIT_NOTES) - where each kind of fact goes, how to search, how to write a note and how to save it. Use before planning or deciding (search first), when a fact, decision or correction worth reusing comes up, and at the end of every stage ("what we learned and where it goes").
+description: Find and save knowledge in the user's wiki ($DEVKIT_WIKI) and private notes ($DEVKIT_NOTES), and read the team's own sources (Confluence, Notion) by search, link or id - where each kind of fact goes, how to search, how to write a note and how to save it. Use before planning or deciding (search first), when a fact, decision or correction worth reusing comes up, and at the end of every stage ("what we learned and where it goes").
 ---
 
 # Wiki and notes
@@ -12,12 +12,27 @@ Two stores, each optional (the variable is empty when the user has none):
 | `$DEVKIT_WIKI` | Confirmed knowledge about a business or a client: domain, glossary, decisions and why, people's roles, systems. `$DEVKIT_WIKI_ORG` names the org's folder in it. | The user, agents, and possibly external assistants. |
 | `$DEVKIT_NOTES` | Everything else the user says: ideas, drafts, things to confirm, people by name, a watch list. | The user and agents only. |
 
+An org may set its own `wiki` or `notes` folder in `org.yaml` (a client org keeps its wiki on this machine); the installer then sets the variable in that org's settings, so the variables above always name the right folder (G99).
+
 How to build, run, test and prove a repo is never here: it lives in the repo's `AGENTS.md` and `docs/references/`. How the kit or an org works goes through skill `save-lesson`.
 
 ## Search first
 
 - `rg -il '<term>' "$DEVKIT_WIKI" "$DEVKIT_NOTES"`, then read the hits; start from each store's `index.md` when it has one.
+- Then the team's sources: `search` in each one `org.yaml` lists under `knowledge`.
 - If the work contradicts a note, stop and show the user both versions, with where each came from; never pick one silently.
+
+## Team sources
+
+The team's own knowledge (a Confluence space, a Notion workspace) is read, never written: what the agent learns goes to the wiki or the notes, with a link to the page. `org.yaml` lists the sources (`knowledge: [{ adapter: confluence }]`). For each, read the org's `<org folder>/.claude/adapters/wiki/<adapter>.md` when it exists, else `adapters/<adapter>.md` in this skill's folder. An adapter has two operations: `search <terms>` and `read <link or id>`; its `.yaml` says which links (`match`, regular expressions) and which ids (`id`) it reads.
+
+A note may point at a page by a link, by `<adapter>:<id>` (`confluence:123456`), or by a bare id:
+1. A link: the source whose `match` fits it reads it.
+2. `<adapter>:<id>`: that source reads it.
+3. A bare id: the source whose `id` fits it, when only one does; else ask the user which one.
+4. No source fits, or its server is not connected: say which page could not be read and which adapter or `/mcp` login would read it. Never fetch a private link with a web fetch tool: it fails without the login and sends the address outside.
+
+When you write a reference, write the link, so a person can open it.
 
 ## Write
 

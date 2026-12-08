@@ -69,10 +69,11 @@ answer() { # jq path in the state, question, default: asks once, then never agai
 }
 adapter() { # org folder, type, name: the org's own adapter first, then the kit's (G98)
   local p=$1/.claude/adapters/$2/$3.yaml; [ -f "$p" ] || p=$KIT/shared/skills/$2/adapters/$3.yaml; echo "$p"; }
-adapters() { # The adapter files an org.yaml uses: git host, tracker, then each observe adapter.
+adapters() { # The adapter files an org.yaml uses: git host, tracker, then each observe and knowledge source.
   local f=${1%/.claude/org.yaml} o
   adapter "$f" git-host "$(yq .git.adapter "$1")"; adapter "$f" tracker "$(yq .tracker.adapter "$1")"
   for o in $(yq '.observe // [] | .[].adapter' "$1"); do adapter "$f" observe "$o"; done
+  for o in $(yq '.knowledge // [] | .[].adapter' "$1"); do adapter "$f" wiki "$o"; done
 }
 valid() { # Is this org.yaml valid against the schema, with every adapter it names?
   local y=$1 a
@@ -198,6 +199,7 @@ desired() {
     V "$sl" '["env","DEVKIT_WORKTREES"]' "$(str "$(st ".orgs[\"$o\"].worktrees")")"
     V "$sl" '["env","DEVKIT_ORG_CONFIG"]' "$(str "$y")"
     [ "$(yq '.wiki_org // ""' "$y")" = "" ] || V "$sl" '["env","DEVKIT_WIKI_ORG"]' "$(str "$(yq .wiki_org "$y")")"
+    for d in WIKI NOTES; do r=$(yq ".$(tr '[:upper:]' '[:lower:]' <<< "$d") // \"\"" "$y"); [ -z "$r" ] || V "$sl" "[\"env\",\"DEVKIT_$d\"]" "$(str "${r/#\~/$HOME}")"; done # the org's own folders win (G99)
     [ "$(yq .client "$y")" = true ] && V "$f/.claude/settings.json" "[\"enabledPlugins\",\"dev-kit-client@$NAME\"]" true
     ask_rules "$y" | sort -u | while IFS= read -r r; do A "$f/.claude/settings.json" '["permissions","ask"]' "$r"; done
     yq '.extra_deny // [] | .[]' "$y" | while IFS= read -r r; do A "$f/.claude/settings.json" '["permissions","deny"]' "$r"; done

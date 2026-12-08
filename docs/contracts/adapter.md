@@ -1,6 +1,6 @@
 # Adding an adapter (G74, G98)
 
-An adapter connects one contract (tracker, git host, observability) to one tool: GitLab, Azure Repos, Linear, Jira Data Center, Argo CD, Datadog, and so on. Stage skills never name the tool. They ask the contract's skill for an operation, and the skill follows the adapter's recipe. A new tool is a new adapter: no skill, script or guard changes.
+An adapter connects one contract (tracker, git host, observability, knowledge source) to one tool: GitLab, Azure Repos, Linear, Jira Data Center, Argo CD, Datadog, a Confluence Data Center site, and so on. Stage skills never name the tool. They ask the contract's skill for an operation, and the skill follows the adapter's recipe. A new tool is a new adapter: no skill, script or guard changes.
 
 ## Where it goes
 
@@ -9,7 +9,7 @@ An adapter connects one contract (tracker, git host, observability) to one tool:
 | Org adapter | `<org folder>/.claude/adapters/<type>/<name>.md` and `.yaml` | First choice: only this org uses it, or it is not yet proven. Versioned with the org's config (G79). |
 | Kit adapter | `shared/skills/<type>/adapters/<name>.md` and `.yaml` | When it is generic and worth sharing: a PR to the kit (`docs/SKILLS.md`). |
 
-`<type>` is `tracker`, `git-host` or `observe`. The org's adapter wins over the kit's adapter of the same name. `org.yaml` names it like any other adapter: `git: { adapter: gitlab }`, `tracker: { adapter: linear }`, `observe: [{ adapter: argocd }]`. `install.sh` refuses an org whose adapter is missing.
+`<type>` is `tracker`, `git-host`, `observe` or `wiki` (a knowledge source). The org's adapter wins over the kit's adapter of the same name. `org.yaml` names it like any other adapter: `git: { adapter: gitlab }`, `tracker: { adapter: linear }`, `observe: [{ adapter: argocd }]`, `knowledge: [{ adapter: confluence }]`. `install.sh` refuses an org whose adapter is missing.
 
 ## The two files
 
@@ -17,6 +17,7 @@ An adapter connects one contract (tracker, git host, observability) to one tool:
 - tracker: `read`, `move`, `comment`, `tick`, `create` (`tracker.md`);
 - git host: `branch`, `open-pr`, `status`, `comments`, `merge`, `deploy`, `release` (`git-host.md`);
 - observe: the signals of its report (`shared/skills/observe/SKILL.md`).
+- knowledge source: `search` and `read` (`shared/skills/wiki/SKILL.md`), read-only. Its `.yaml` adds `match`, the links it reads as regular expressions, and `id`, the form of a bare page id, so a link or an id in a note reaches the right source (G99).
 
 Above the table it says:
 - how to check the tool is ready: `<cli> auth status`, or the MCP server being connected. When it is not, the recipe tells the user what to run; it never logs in for them;
