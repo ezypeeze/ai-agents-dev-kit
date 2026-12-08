@@ -49,7 +49,7 @@ Agents search two folders of markdown before they plan or decide, and save there
 | Read by | You, agents, and possibly external assistants (a synced or shared folder) | You and agents only |
 | Never holds | Secrets, personal data, security flaws, values that change | Secrets |
 
-Any folder works: a plain folder, an Obsidian vault, a synced drive. When it is a git repo, agents commit what they save and never push without your OK. Each org has its folder inside both, named by `wiki_org` in its `org.yaml`. An org can instead have its own `wiki` or `notes` folder, which wins in that org's sessions. A client org keeps its wiki on your machine, since client data never goes where external assistants read it.
+Any folder works: a plain folder, an Obsidian vault, a synced drive. When it is a git repo, agents commit what they save and never push without your OK. Each org has its folder inside both, named by `wiki_org` in its `org.yaml`. An org can instead have its own `wiki` or `notes` folder, which wins in that org's sessions. Where each folder lives is your choice and your responsibility: the kit only points to it.
 
 **Team sources.** A team's own wiki (Confluence, Notion) is read, never written: list it under `knowledge` in `org.yaml`. Agents search it, and a link or a page id in a note opens through the source that reads it. Another tool is one more adapter (see Extend).
 

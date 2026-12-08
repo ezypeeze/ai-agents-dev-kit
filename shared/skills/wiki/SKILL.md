@@ -12,7 +12,7 @@ Two stores, each optional (the variable is empty when the user has none):
 | `$DEVKIT_WIKI` | Confirmed knowledge about a business or a client: domain, glossary, decisions and why, people's roles, systems. `$DEVKIT_WIKI_ORG` names the org's folder in it. | The user, agents, and possibly external assistants. |
 | `$DEVKIT_NOTES` | Everything else the user says: ideas, drafts, things to confirm, people by name, a watch list. | The user and agents only. |
 
-An org may set its own `wiki` or `notes` folder in `org.yaml` (a client org keeps its wiki on this machine); the installer then sets the variable in that org's settings, so the variables above always name the right folder (G99).
+An org may set its own `wiki` or `notes` folder in `org.yaml`; the installer then sets the variable in that org's settings, so the variables above always name the right folder (G99). Where a folder lives (local, synced, shared) is the user's choice and responsibility: never question it, only keep the rules below.
 
 How to build, run, test and prove a repo is never here: it lives in the repo's `AGENTS.md` and `docs/references/`. How the kit or an org works goes through skill `save-lesson`.
 
