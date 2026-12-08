@@ -81,10 +81,11 @@ valid() { # Is this org.yaml valid against the schema, with every adapter it nam
   check-jsonschema -q --schemafile "$SCHEMA" "$y" >/dev/null 2>&1 || return 1
   while IFS= read -r a; do [ -f "$a" ] || return 1; done < <(adapters "$y")
 }
-candidates() { # Folders with two or more git repos one or two levels down (an org's repos, or its projects').
+candidates() { # Onboarded org folders not yet added, then folders with two or more git repos one or two levels down.
+  { find "$HOME" -maxdepth 6 \( -name Library -o -name node_modules -o \( -name '.?*' ! -name .claude \) \) -prune -o -path '*/.claude/org.yaml' -print 2>/dev/null | sed 's|/\.claude/org\.yaml$||'
   find "$HOME" -maxdepth 7 \( -name Library -o -name node_modules -o \( -name '.?*' ! -name .git \) \) -prune \
     -o -type d -name .git -print 2>/dev/null | sed 's|/[^/]*/\.git$||' | awk '{ print; sub(/\/[^\/]*$/, ""); print }' |
-    sort | uniq -c | awk '$1 >= 2 { sub(/^ *[0-9]+ /, ""); print }' | grep "^$HOME/" | grep -vxF -e "$(jq -r '.orgs[].folder' "$STATE")" || true
+    sort | uniq -c | awk '$1 >= 2 { sub(/^ *[0-9]+ /, ""); print }'; } | awk '!s[$0]++' | grep "^$HOME/." | grep -vxF -e "$(jq -r '.orgs[].folder' "$STATE")" || true
 }
 onboard() { # Opens Claude in the org folder on the onboard skill; the user leaves with /exit (G78).
   command -v claude >/dev/null && [ -t 0 ] || { say "$1: open Claude in $2 and run /dev-kit:onboard $3"; return 0; }
@@ -96,7 +97,7 @@ onboard() { # Opens Claude in the org folder on the onboard skill; the user leav
 add_orgs() {
   local c=() f o i=0
   while IFS= read -r f; do c+=("$f"); done < <(candidates)
-  for f in ${c[@]+"${c[@]}"}; do i=$((i + 1)); say "$i) $f"; done
+  for f in ${c[@]+"${c[@]}"}; do i=$((i + 1)); say "$i) $f$([ -f "$f/.claude/org.yaml" ] && echo " (onboarded)")"; done
   while f=$(prompt "Org folder: a number above, a path, or empty to stop" ""); [ -n "$f" ]; do
     if [[ $f =~ ^[0-9]+$ ]]; then f=${c[$((f - 1))]:-}; fi
     f=${f/#\~/$HOME}; [ -d "$f" ] || { say "no folder $f"; continue; }
@@ -107,15 +108,26 @@ add_orgs() {
     NEW_ORGS+=("$o")
   done
 }
+folders() { # Changes an answer given before (G100): the shared folders, then one org's own.
+  local o p q
+  for p in wiki notes; do st_set --arg p "$p" --arg v "$(prompt "Shared $p folder (empty for none)" "$(st ".$p")" | sed "s|^~|$HOME|")" '.[$p] = $v'; done
+  o=$(prompt "Change one org's worktrees, own wiki or own notes? Its name, or empty for none ($(jq -r '.orgs | keys | join(", ")' "$STATE"))" "")
+  [ -n "$o" ] && [ -n "$(st ".orgs[\"$o\"].folder")" ] || return 0
+  for p in worktrees wiki notes; do q=$(prompt "$o: $p folder (empty: the shared one)" "$(st ".orgs[\"$o\"].$p")" | sed "s|^~|$HOME|")
+    st_set --arg o "$o" --arg p "$p" --arg v "$q" '.orgs[$o][$p] = $v'; done
+}
 orgs() {
   local o q f
   answer '["wiki"]' "Wiki folder, DEVKIT_WIKI (empty for none):" ""
   answer '["notes"]' "Notes folder, DEVKIT_NOTES (empty for none):" ""
   if [ "$MODE" = --apply ]; then
     if [ "$(jq '.orgs | length' "$STATE")" -eq 0 ]; then q=org
-    else q=$(prompt "Add an org, a project, or reconfigure an org? (org/project/reconfigure/no)" no); fi
+    else q=$(prompt "Add an org or a project, reconfigure or remove an org, or change folders? (org/project/reconfigure/remove/folders/no)" no); fi
     case $q in
       org) add_orgs ;;
+      folders) folders ;;
+      remove) o=$(prompt "Remove which org from the kit? Its folder and files stay. ($(jq -r '.orgs | keys | join(", ")' "$STATE"))" "")
+        [ -n "$(st ".orgs[\"$o\"].folder")" ] && [ "$(prompt "Undo everything the kit applied for $o? (y/n)" n)" = y ] && st_set --arg o "$o" 'del(.orgs[$o])' ;;
       project | reconfigure) o=$(prompt "Which org? ($(jq -r '.orgs | keys | join(", ")' "$STATE"))" "")
         f=$(st ".orgs[\"$o\"].folder"); [ -n "$f" ] || die "no org $o"
         if [ "$q" = project ]; then onboard "$o" "$f" project; else onboard "$o" "$f" "org --reconfigure"; fi ;;
@@ -124,6 +136,13 @@ orgs() {
   command -v check-jsonschema >/dev/null || say "check-jsonschema is missing, so no org.yaml can be validated or applied"
   for o in $(jq -r '.orgs | keys[]' "$STATE"); do
     f=$(st ".orgs[\"$o\"].folder")
+    if [ ! -d "$f" ]; then # a moved or deleted org folder: never retried forever, never dropped without a yes
+      [ "$MODE" = --apply ] && [ -t 0 ] || { say "$o: its folder $f is gone (run install.sh in a terminal to move or remove it)"; continue; }
+      q=$(prompt "$o: $f is gone. Its new folder, 'remove' to drop $o from the kit, or empty to keep it as it is" ""); q=${q/#\~/$HOME}
+      [ "$q" = remove ] && { st_set --arg o "$o" 'del(.orgs[$o])'; continue; }
+      [ -n "$q" ] && [ -d "$q" ] || { say "$o: kept as it is"; continue; }
+      q=$(cd "$q" && pwd -P); st_set --arg o "$o" --arg f "$f" --arg n "$q" '.orgs[$o] |= (.folder = $n | .worktrees |= (if (. // "") | startswith($f) then $n + .[($f | length):] else . end))'; f=$q
+    fi
     if ! valid "$f/.claude/org.yaml"; then # an org.yaml a new kit release no longer accepts is reconfigured, not redone
       [ "$MODE" = --apply ] && onboard "$o" "$f" "org$([ -f "$f/.claude/org.yaml" ] && echo ' --reconfigure')"
       if ! valid "$f/.claude/org.yaml"; then
@@ -199,7 +218,7 @@ desired() {
     V "$sl" '["env","DEVKIT_WORKTREES"]' "$(str "$(st ".orgs[\"$o\"].worktrees")")"
     V "$sl" '["env","DEVKIT_ORG_CONFIG"]' "$(str "$y")"
     [ "$(yq '.wiki_org // ""' "$y")" = "" ] || V "$sl" '["env","DEVKIT_WIKI_ORG"]' "$(str "$(yq .wiki_org "$y")")"
-    for d in WIKI NOTES; do r=$(yq ".$(tr '[:upper:]' '[:lower:]' <<< "$d") // \"\"" "$y"); [ -z "$r" ] || V "$sl" "[\"env\",\"DEVKIT_$d\"]" "$(str "${r/#\~/$HOME}")"; done # the org's own folders win (G99)
+    for d in wiki notes; do r=$(st ".orgs[\"$o\"].$d"); [ -z "$r" ] || V "$sl" "[\"env\",\"DEVKIT_$(tr '[:lower:]' '[:upper:]' <<< "$d")\"]" "$(str "$r")"; done # the org's own folders win (G99)
     [ "$(yq .client "$y")" = true ] && V "$f/.claude/settings.json" "[\"enabledPlugins\",\"dev-kit-client@$NAME\"]" true
     ask_rules "$y" | sort -u | while IFS= read -r r; do A "$f/.claude/settings.json" '["permissions","ask"]' "$r"; done
     yq '.extra_deny // [] | .[]' "$y" | while IFS= read -r r; do A "$f/.claude/settings.json" '["permissions","deny"]' "$r"; done
