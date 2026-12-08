@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Plan stage of a ticket - a step-by-step plan per repo that maps every acceptance criterion to the change and the proof, approved by the user in plan mode. Use after define, when the user says "plan", "how will we do this", or before building a ticket with more than one change.
+description: Use when a defined ticket needs a plan before any code, or the user asks to plan a ticket, how it will be done, or to see the steps before building (in any language).
 ---
 
 # Plan

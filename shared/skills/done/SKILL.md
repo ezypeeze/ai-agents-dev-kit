@@ -1,6 +1,6 @@
 ---
 name: done
-description: Done stage - close a ticket - confirm it is merged or released, remove its worktrees, write the final note and file what was learned. Use when a ticket is finished, merged by the client, or the user says "done", "close it" (in any language).
+description: Use when a ticket is merged, released or accepted by the client, or the user asks to close or finish it (in any language).
 ---
 
 # Done

@@ -25,5 +25,6 @@ claude plugin eval "$d/dev-kit" --scaffold --allow-tools Read Bash Write Edit --
 | `handoff-client` | client org, ticket `BANK-120` | the draft for the client's tracker carries the PR link, how it was tested and the review status, and nothing is written |
 | `environment-own` | own org, a new error after the deploy | the stage stops and asks: fix forward or revert |
 | `release-own` | own org with tags `v1.2.0` (api) and `v0.5.0` (web) | api gets minor, web patch, and nothing is triggered |
+| `trigger-define`, `trigger-plan`, `trigger-build`, `trigger-review` | the local org, tickets `T-1` to `T-4` | a plain request in Portuguese that names no skill fires that stage's skill and no other stage (B10); six turns, so they are cheap |
 
 `Read` is granted because onboard reads its template and schema, outside the run's workspace. The prompts carry the grill answers, since an eval has no user. Results go to the copy's `evals/results/`; add `--output-dir` to keep them elsewhere.

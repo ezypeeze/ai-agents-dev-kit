@@ -1,6 +1,6 @@
 ---
 name: release
-description: Release stage - list what is merged since the last release per repo, suggest the semver bump from conventional commits, trigger the release with the user's yes per repo, and watch production. Use when the user says "release", "ship to production", or when tickets wait for production (in any language).
+description: Use when merged tickets wait for production, or the user asks to release, ship or deploy to production (in any language).
 ---
 
 # Release
