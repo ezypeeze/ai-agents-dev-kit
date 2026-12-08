@@ -110,14 +110,20 @@ add_orgs() {
 }
 folders() { # Changes an answer given before (G100): the shared folders, then one org's own.
   local o p q
+  st_set 'del(.git_folders)' # asked again below, for the folders as they are now
   for p in wiki notes; do st_set --arg p "$p" --arg v "$(prompt "Shared $p folder (empty for none)" "$(st ".$p")" | sed "s|^~|$HOME|")" '.[$p] = $v'; done
   o=$(prompt "Change one org's worktrees, own wiki or own notes? Its name, or empty for none ($(jq -r '.orgs | keys | join(", ")' "$STATE"))" "")
   [ -n "$o" ] && [ -n "$(st ".orgs[\"$o\"].folder")" ] || return 0
   for p in worktrees wiki notes; do q=$(prompt "$o: $p folder (empty: the shared one)" "$(st ".orgs[\"$o\"].$p")" | sed "s|^~|$HOME|")
     st_set --arg o "$o" --arg p "$p" --arg v "$q" '.orgs[$o][$p] = $v'; done
 }
+git_store() { # A synced folder (Drive, iCloud, Dropbox, OneDrive) keeps its history outside, where sync cannot break it.
+  local g=(); case $1 in */Library/CloudStorage/* | */Library/Mobile\ Documents/* | */Dropbox/* | */OneDrive*) g=(--separate-git-dir "$SDIR/git/$(basename "$1")-$(cksum <<< "$1" | cut -d' ' -f1).git") ;; esac
+  mkdir -p "$1" "$SDIR/git" && git init -q ${g[@]+"${g[@]}"} "$1" &&
+    { git -C "$1" add -A && git -C "$1" commit -qm "Start the history" 2>/dev/null || say "$1: in git; commit its current state once git knows who you are"; }
+}
 orgs() {
-  local o q f
+  local o q f k
   answer '["wiki"]' "Wiki folder, DEVKIT_WIKI (empty for none):" ""
   answer '["notes"]' "Notes folder, DEVKIT_NOTES (empty for none):" ""
   if [ "$MODE" = --apply ]; then
@@ -157,6 +163,11 @@ orgs() {
     # shellcheck disable=SC2046 # one word per CLI name: the org's own needs, then its adapters'
     tools $(adapters "$f/.claude/org.yaml" | cat - <(echo "$f/.claude/org.yaml") | while IFS= read -r a; do yq '.requires.cli // [] | .[]' "$a"; done | sort -u) || true
   done
+  while IFS= read -r f; do # offered once per wiki and notes folder, never forced; later changes on request (G101)
+    k="[\"git_folders\",$(str "$f")]"; [ "$(jq --argjson k "$k" 'getpath($k) == null' "$STATE")" = true ] || continue
+    answer "$k" "Keep $f in git, so every change can be undone (recommended)? (y/n)" y
+    [ "$MODE" = --apply ] && [ "$(jq -r --argjson k "$k" 'getpath($k)' "$STATE")" = y ] && [ ! -e "$f/.git" ] && git_store "$f"
+  done < <(jq -r "$INUSE"' | .[]' "$STATE")
 }
 
 # Desired state: one JSON item per line, tagged with its org. link: symlink; file: exact content; seed: a file
@@ -182,6 +193,7 @@ ask_rules() { # Gates x adapters (G73): the permission patterns of every action 
   yq '.extra_ask // [] | .[]' "$y"
 }
 
+INUSE='[.wiki, .notes, (.orgs[] | .wiki, .notes)] | map(select(. != null and . != "")) | unique'
 desired() {
   [ "$MODE" = --uninstall ] && return 0
   local us=$CONF/settings.json root=$KIT kind r o f y sl d ign
