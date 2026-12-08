@@ -16,12 +16,13 @@ while IFS= read -r f; do
 done < <(git ls-files -co --exclude-standard)
 while IFS= read -r f; do SCRIPTS+=("$f"); done < <(printf '%s\n' "${FILES[@]}" | grep -E '\.sh$|^\.githooks/' | grep -v '^herdr/')
 
-# Shell: shellcheck, and the line budgets (G2, G25, G87): eval scaffolds have their own.
+# Shell: shellcheck, and the line budgets (G2, G25, G87, G92): eval scaffolds and CI tests have their own.
 [ ${#SCRIPTS[@]} -eq 0 ] || shellcheck -S warning "${SCRIPTS[@]}" || bad "shellcheck failed"
-n=$(printf '%s\n' "${SCRIPTS[@]}" | grep -v '/evals/' | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l)
+lines() { printf '%s\n' "${SCRIPTS[@]}" | grep -E "$@" | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l; }
+n=$(lines -v '/evals/|^\.github/scripts/')
 [ "$n" -lt 500 ] || bad "scripts have $n lines (budget: under 500)"
-e=$(printf '%s\n' "${SCRIPTS[@]}" | grep '/evals/' | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l)
-[ "$e" -lt 100 ] || bad "eval scaffolds have $e lines (budget: under 100)"
+[ "$(lines '/evals/')" -lt 100 ] || bad "eval scaffolds are over their budget of 100 lines"
+[ "$(lines '^\.github/scripts/')" -lt 150 ] || bad "CI test scripts are over their budget of 150 lines"
 h=$(printf '%s\n' "${FILES[@]}" | grep '^herdr/' | grep -v '\.gitkeep$' | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l)
 [ "$h" -lt 400 ] || bad "herdr mods have $h lines (budget: under 400)"
 

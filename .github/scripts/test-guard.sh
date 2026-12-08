@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# The guard's cases (G85), run by CI: each command must be blocked (2) or allowed (0).
+set -uo pipefail
+guard=$(cd "$(dirname "$0")/../.." && pwd)/providers/claude/plugins/dev-kit/hooks/guard.sh
+t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+export GIT_CONFIG_GLOBAL=$t/gitconfig GIT_CONFIG_NOSYSTEM=1
+FAIL=0 mark='D''F:' dot='.en''v'
+run() { # expected exit, command, optional folder
+  jq -n --arg c "$2" --arg d "${3:-$t/repo}" '{tool_input: {command: $c}, cwd: $d}' | bash "$guard" >/dev/null 2>&1
+  local got=$?; [ "$got" = "$1" ] || { echo "guard: expected $1, got $got: $2"; FAIL=1; }
+}
+git init -q --bare -b main "$t/origin.git" && git clone -q "$t/origin.git" "$t/repo" 2>/dev/null && cd "$t/repo" || exit 1
+git config user.email ci@example.com && git config user.name ci
+echo a > a.txt && git add a.txt && git commit -qm init && git push -q origin main && git remote set-head origin main
+
+# Secret files: printing one is refused; templates and copies into a worktree are fine.
+run 2 "cat $dot"; run 2 "grep KEY $dot.local"; run 2 "head ~/.ssh/id_ed25519"; run 2 "ls ~/.claude.json"
+run 0 "cat $dot.example"; run 0 "cp ../base/$dot $dot"; run 0 "ls -la"
+
+# Commits: a review comment, a leak and a repo with no identity are refused.
+echo "x = 1  # $mark rename" > b.py && git add b.py
+run 2 "git commit -m wip"; run 2 "git -C $t/repo commit -m wip" /
+git rm -q --cached b.py && rm b.py
+key="ghp_$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 36)"
+printf 'token = "%s"\n' "$key" > c.txt && git add c.txt
+if command -v gitleaks >/dev/null; then run 2 "git commit -m leak"; fi
+git rm -q --cached c.txt && rm c.txt
+echo b > a.txt && git add a.txt && run 0 "git commit -m ok"
+git init -q "$t/anon" && run 2 "git commit -m x" "$t/anon"
+
+# Push and merge while the branch holds a review comment, then after it is resolved.
+git switch -qc feat && echo "// $mark split" > d.js && git add d.js && git commit -qm d
+run 2 "git push -u origin feat"; run 2 "bkt pr merge 7"
+git rm -q d.js && git commit -qm resolved && run 0 "git push -u origin feat"
+
+[ "$FAIL" -eq 0 ] && echo "guard tests: passed"
+exit "$FAIL"

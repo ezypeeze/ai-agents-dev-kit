@@ -1,5 +1,0 @@
-{
-  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Keeps the SHA-pinned GitHub Actions current, monthly (G83). The tool versions and checksums in check.yml are bumped by hand.",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "schedule:monthly"]
-}

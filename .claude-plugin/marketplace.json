@@ -1,8 +1,11 @@
 {
   "name": "ai-agents-dev-kit",
-  "description": "A generic Claude Code kit: ticket stages, adapters, agents and the guard.",
   "owner": {
     "name": "ai-agents-dev-kit"
+  },
+  "metadata": {
+    "description": "A generic Claude Code kit: ticket stages, adapters, agents and the guard.",
+    "version": "0.1.0"
   },
   "plugins": [
     {
