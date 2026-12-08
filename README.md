@@ -6,20 +6,21 @@ A generic kit that turns an AI coding agent into a ticket-driven development wor
 
 - **Stage skills**: `define`, `plan`, `build`, `review`, `handoff`, `environment`, `release` and `done`, each with an entry check, an exit proof and a gate. `environment` is one stage per environment a change is proved in before production (staging, QA, UAT, as many as the org has).
 - **Other skills**: `brainstorm` (no code), `decide` (one-way doors), `debug` (cause before fix), `tidy`, `save-lesson`, `wiki`, `repo-context`, `onboard`, and conventions loaded by topic (`comments`, `dependencies`, `design-fixes`, `security-rules`, `dotnet-conventions`).
-- **Adapters**: one contract per kind of tool, so stage skills never name the tool. Trackers: Jira, Trello or local files. Git hosts: GitHub, Bitbucket or a local repo. Observability: Sentry, Grafana or Cloudflare.
+- **Adapters**: one contract per kind of tool, so stage skills never name the tool. Trackers: Jira, Trello or local files. Git hosts: GitHub, Bitbucket or a local repo. Observability: Sentry, Grafana or Cloudflare. Any other tool is an adapter of your own in the org's folder; see [Extend](#extend).
 - **Agents**: `builder`, which works in a ticket's worktree and never commits; `verifier`, which proves each acceptance criterion with a check that could fail; `architect`, for one-way doors.
 - **Safety**: a guard hook and global `deny` and `ask` rules. Secret files are never printed, a review comment blocks commit, push and merge, and every merge asks you first.
 - **Onboard**: discovers an org's repos, hosts, trackers and services, asks you about the flow and the gates, and writes the org's files: `org.yaml`, `AGENTS.md`, `.mcp.json`, and templates for tickets, PRs and commits, each in its own language.
 
 ## Install
 
-You need Claude Code, `git`, `jq` and `yq`. The installer offers to install `gitleaks` and `check-jsonschema` when they are missing. It runs on macOS and Linux.
+You need Claude Code, `git`, `jq` and `yq` v4 ([mikefarah/yq](https://github.com/mikefarah/yq); the Python `yq` that some Linux distributions ship is a different tool). The installer offers to install `gitleaks` and `check-jsonschema` when they are missing. It runs on macOS and Linux.
 
 ```sh
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/OWNER/ai-agents-dev-kit/main/install.sh)"
+OWNER=octocat   # the GitHub owner of this repo, or of your fork
+DEVKIT_REPO=$OWNER/ai-agents-dev-kit bash -c "$(curl -fsSL https://raw.githubusercontent.com/$OWNER/ai-agents-dev-kit/main/install.sh)"
 ```
 
-`OWNER` is the GitHub owner of this repository. The command adds the marketplace to Claude Code and runs the installer from the copy Claude Code keeps updated. The installer then:
+`DEVKIT_REPO` tells the installer which repository to add as the marketplace, so a fork installs itself. The command adds the marketplace to Claude Code and runs the installer from the copy Claude Code keeps updated. The installer then:
 
 1. checks your tools;
 2. enables the `dev-kit` plugin and links the global rules;
@@ -38,6 +39,16 @@ Releases follow [semver](https://semver.org) and are listed in [CHANGELOG.md](CH
 
 Start a session in an org folder and name a stage: `/dev-kit:define DOM-12`, `/dev-kit:build DOM-12`, and so on. Each stage ends by proposing the next one. `/dev-kit:wide-build` runs a ticket that spans several repos as a workflow. It costs more tokens, so only you start it.
 
+## Extend
+
+The kit should fit an org that works differently, through data and adapters, without code changes:
+
+- **Flow and gates:** the stages, their order, each gate (`go` or `ask`) and the languages are in the org's `.claude/org.yaml`. The schema is `shared/schema/org.schema.json`. Keys starting with `x-` are yours.
+- **A tool the kit lacks** (another git host, tracker or observability service): add an adapter in `<org folder>/.claude/adapters/<type>/`, as described in [`docs/contracts/adapter.md`](docs/contracts/adapter.md). Onboard writes one when it finds such a tool.
+- **Deploys:** a merge, a release, a CI workflow you dispatch with inputs, a PR to a GitOps deploy repo, or a manual step, set per environment in `environments`.
+- **Secrets:** add `extra_deny` rules for the commands that print secrets, and `requires.cli` for the CLIs your work needs. Machine-only values (URLs, IDs, a vault address) go in the org's `CLAUDE.local.md` or `.claude/settings.local.json`, which are never versioned.
+- **Your own stage or skill:** put it in `<org folder>/.claude/skills/`, and name it in `stages` (the contract is in `docs/contracts/stage.md`).
+
 ## Repository layout
 
 | Path | What it holds |
@@ -46,7 +57,7 @@ Start a session in an org folder and name a stage: `/dev-kit:define DOM-12`, `/d
 | `providers/claude/` | Claude Code plugins (`dev-kit`, `dev-kit-client`), hooks, evals and user settings |
 | `templates/` | What onboard starts an org or a project from |
 | `herdr/` | Optional mods for the Herdr terminal |
-| `docs/` | Decisions (`DECISIONS.md`), the build plan, and the tracker, git-host and stage contracts |
+| `docs/` | Decisions (`DECISIONS.md`), the build plan, how to change a skill (`SKILLS.md`), and the tracker, git-host, stage and adapter contracts |
 | `install.sh`, `scripts/check.sh` | The installer, and the checks run by the pre-commit hook and CI |
 
 ## Develop

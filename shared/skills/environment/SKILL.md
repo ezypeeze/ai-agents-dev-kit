@@ -11,11 +11,16 @@ Follows the six parts of every stage. One skill for every environment a change i
 ## Entry
 
 - The environment is the stage's id: the argument (`/dev-kit:environment <ticket> <id>`), else the first `dev-kit:environment` stage after the ticket's current tracker status. Read the `environments` entry with that id (G76); if there is none, stop and say to add it with `/dev-kit:onboard org --reconfigure`.
-- `dev-kit:tracker` `read` and `dev-kit:git-host` `status`: the PR is merged, and the ticket passed every earlier stage. Read how a change reaches this environment (`deploy.on`, `branch`, `name`) and what to watch (`watch`).
+- `dev-kit:tracker` `read` and `dev-kit:git-host` `status`: the ticket passed every earlier stage, and the PR is merged, unless this environment deploys a work branch (`deploy.on` `workflow` or `manual`, with the org's `AGENTS.md` saying branches deploy there). Read how a change reaches this environment (`deploy.on`, `branch`, `name`, `repo`, `path`, `inputs`) and what to watch (`watch`).
 
 ## Work
 
-1. Wait for the deploy: with `deploy.on: merge`, watch the deploy run on `branch` with `/loop` or the Monitor; with `release`, the release that carries the change; with `workflow` or `manual`, tell the user what to run (`name`) and wait; with `none`, ask the user when it is there.
+1. Get the change there, by `deploy.on`:
+   - `merge`: watch the deploy run on `branch` with `/loop` or the Monitor.
+   - `release`: the release that carries the change.
+   - `workflow`: `dev-kit:git-host` `deploy` with the workflow `name`, the ref and `inputs`, behind the `deploy` gate; follow the run.
+   - `pr`: the environment's deploy config lives in another repo (GitOps). Open a worktree of `repo` with `dev-kit:git-host` `branch`, set the new version or image in `path` (`{repo}` is the changed repo; the version is the merge commit or tag the change's CI built), `open-pr`, and after the user merges it, wait until the environment reports that version (its health or version endpoint, or `dev-kit:observe`). Never apply to a cluster directly.
+   - `manual`: tell the user exactly what to run and wait; `none`: ask the user when it is there.
 2. Re-run each criterion's proof against this environment (URLs and accounts come from the org's `CLAUDE.local.md`, under the environment's id).
 3. Watch health for `watch.minutes` with `dev-kit:observe` for each adapter in `watch.observe`: new errors, error rate, latency against the time before the deploy. No `watch`: say so in the note.
 

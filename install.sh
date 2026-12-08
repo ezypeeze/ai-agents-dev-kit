@@ -35,15 +35,16 @@ tools() {
     local cmd="brew install ${miss[*]}"
     [ "$MODE" = --apply ] && [ "$(prompt "Missing: ${miss[*]}. Run: $cmd?" y)" = y ] && $cmd && return 0
     say "missing: ${miss[*]} (install with: $cmd)"
-  else say "missing: ${miss[*]} (install with your package manager; check-jsonschema with pipx)"; fi
+  else say "missing: ${miss[*]} (install with your package manager; yq v4 from github.com/mikefarah/yq; check-jsonschema with pipx)"; fi
   return 1
 }
 tools jq yq git || die "jq, yq and git are needed to go on"
+yq --version 2>&1 | grep -q mikefarah || die "yq must be v4 from github.com/mikefarah/yq (the Python yq reads YAML differently)"
 tools claude gitleaks check-jsonschema || true
 # One command from a download (G92): add the marketplace and run the copy Claude Code keeps updated.
 if [ ! -f "$SCHEMA" ]; then
   command -v claude >/dev/null || die "install Claude Code first: https://code.claude.com/docs"
-  claude plugin marketplace add "${DEVKIT_REPO:-OWNER/$NAME}" >&2 || die "could not add the marketplace"
+  claude plugin marketplace add "${DEVKIT_REPO:?set DEVKIT_REPO=<owner>/$NAME, as the README shows}" >&2 || die "could not add the marketplace"
   exec bash "$(clone)/install.sh" "$@"
 fi
 mkdir -p "$SDIR"
@@ -66,12 +67,18 @@ answer() { # jq path in the state, question, default: asks once, then never agai
   ans=$(prompt "$2" "$3"); ans=${ans/#\~/$HOME}
   st_set --argjson p "$1" --arg v "$ans" 'setpath($p; $v)'
 }
-valid() { # Is this org.yaml valid against the schema, with adapters the kit has?
-  local y=$1
+adapter() { # org folder, type, name: the org's own adapter first, then the kit's (G98)
+  local p=$1/.claude/adapters/$2/$3.yaml; [ -f "$p" ] || p=$KIT/shared/skills/$2/adapters/$3.yaml; echo "$p"; }
+adapters() { # The adapter files an org.yaml uses: git host, tracker, then each observe adapter.
+  local f=${1%/.claude/org.yaml} o
+  adapter "$f" git-host "$(yq .git.adapter "$1")"; adapter "$f" tracker "$(yq .tracker.adapter "$1")"
+  for o in $(yq '.observe // [] | .[].adapter' "$1"); do adapter "$f" observe "$o"; done
+}
+valid() { # Is this org.yaml valid against the schema, with every adapter it names?
+  local y=$1 a
   [ -f "$y" ] && command -v check-jsonschema >/dev/null || return 1
   check-jsonschema -q --schemafile "$SCHEMA" "$y" >/dev/null 2>&1 || return 1
-  [ -f "$KIT/shared/skills/git-host/adapters/$(yq .git.adapter "$y").yaml" ] &&
-    [ -f "$KIT/shared/skills/tracker/adapters/$(yq .tracker.adapter "$y").yaml" ]
+  while IFS= read -r a; do [ -f "$a" ] || return 1; done < <(adapters "$y")
 }
 candidates() { # Folders with two or more git repos one or two levels down (an org's repos, or its projects').
   find "$HOME" -maxdepth 7 \( -name Library -o -name node_modules -o \( -name '.?*' ! -name .git \) \) -prune \
@@ -119,7 +126,7 @@ orgs() {
     if ! valid "$f/.claude/org.yaml"; then # an org.yaml a new kit release no longer accepts is reconfigured, not redone
       [ "$MODE" = --apply ] && onboard "$o" "$f" "org$([ -f "$f/.claude/org.yaml" ] && echo ' --reconfigure')"
       if ! valid "$f/.claude/org.yaml"; then
-        say "$o: no valid $f/.claude/org.yaml yet, so it is not applied (run again to onboard it)"
+        say "$o: no valid $f/.claude/org.yaml yet (schema or a missing adapter), so it is not applied (run again to onboard it)"
         [ -f "$f/.claude/org.yaml" ] && command -v check-jsonschema >/dev/null &&
           check-jsonschema --schemafile "$SCHEMA" "$f/.claude/org.yaml" >&2 || true
         continue
@@ -127,8 +134,8 @@ orgs() {
     fi
     answer "[\"orgs\",\"$o\",\"worktrees\"]" "Worktree root for $o:" "$f/.worktrees"
     answer "[\"orgs\",\"$o\",\"git\"]" "Keep $o's config in a git repo in its folder (G79)? (y/n)" y
-    # shellcheck disable=SC2046 # one word per CLI name
-    tools $(yq '.requires.cli // [] | .[]' "$KIT/shared/skills/git-host/adapters/$(yq .git.adapter "$f/.claude/org.yaml").yaml") || true
+    # shellcheck disable=SC2046 # one word per CLI name: the org's own needs, then its adapters'
+    tools $(adapters "$f/.claude/org.yaml" | cat - <(echo "$f/.claude/org.yaml") | while IFS= read -r a; do yq '.requires.cli // [] | .[]' "$a"; done | sort -u) || true
   done
 }
 
@@ -144,8 +151,7 @@ A() { item --arg k arr --arg f "$1" --argjson path "$2" --arg v "$3"; }
 
 ask_rules() { # Gates x adapters (G73): the permission patterns of every action whose gate is ask.
   local y=$1 g gh tr srv
-  gh=$KIT/shared/skills/git-host/adapters/$(yq .git.adapter "$y").yaml
-  tr=$KIT/shared/skills/tracker/adapters/$(yq .tracker.adapter "$y").yaml
+  gh=$(adapters "$y" | sed -n 1p); tr=$(adapters "$y" | sed -n 2p)
   srv=$(yq '.tracker.server // ""' "$y"); [ -n "$srv" ] || srv=$(yq '.requires.mcp // ""' "$tr")
   for g in $(yq '.gates | to_entries | .[] | select(.value == "ask") | .key' "$y"); do
     r=$(yq ".actions.$g // [] | .[]" "$gh"; yq ".actions.$g // [] | .[]" "$tr" | while IFS= read -r t; do
@@ -194,6 +200,7 @@ desired() {
     [ "$(yq '.wiki_org // ""' "$y")" = "" ] || V "$sl" '["env","DEVKIT_WIKI_ORG"]' "$(str "$(yq .wiki_org "$y")")"
     [ "$(yq .client "$y")" = true ] && V "$f/.claude/settings.json" "[\"enabledPlugins\",\"dev-kit-client@$NAME\"]" true
     ask_rules "$y" | sort -u | while IFS= read -r r; do A "$f/.claude/settings.json" '["permissions","ask"]' "$r"; done
+    yq '.extra_deny // [] | .[]' "$y" | while IFS= read -r r; do A "$f/.claude/settings.json" '["permissions","deny"]' "$r"; done
     yq -o=json -I=0 '.local_mcp // [] | .[]' "$y" |
       while IFS= read -r r; do item --arg k mcp --arg dir "$f" --argjson m "$r"; done
   done

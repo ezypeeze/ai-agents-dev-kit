@@ -19,6 +19,15 @@ jq -e '.enabledPlugins["dev-kit@ai-agents-dev-kit"] and .theme == "dark" and (.p
 i --check || { cat "$t/out.log"; fail "--check is not clean after a run"; }
 jq 'del(.permissions.deny[0])' "$s" > "$t/s.json" && cp "$t/s.json" "$s"
 i --check && fail "--check missed a removed deny rule"
+# An org with its own git-host adapter (G98) and an extra deny rule: both reach the org's settings.
+o=$t/sandbox/org && mkdir -p "$o/.claude/adapters/git-host" "$o/r1/.git" "$o/r2/.git"
+sed 's/adapter: local, base/adapter: forge, base/' "$t/kit/providers/claude/plugins/dev-kit/evals/fixtures/orgs/local-only/expected.org.yaml" > "$o/.claude/org.yaml"
+echo 'extra_deny: ["Bash(vault kv get *)"]' >> "$o/.claude/org.yaml"
+printf 'requires: { cli: [] }\nactions: { merge: ["Bash(forge merge *)"] }\n' > "$o/.claude/adapters/git-host/forge.yaml"
+jq --arg f "$o" '.orgs.solo = {folder: $f, worktrees: ($f + "/.wt"), git: "n"}' "$XDG_CONFIG_HOME/ai-agents-dev-kit/state.json" > "$t/st.json" && cp "$t/st.json" "$XDG_CONFIG_HOME/ai-agents-dev-kit/state.json"
+i || { cat "$t/out.log"; fail "the run with an org failed"; }
+jq -e '(.permissions.ask | index("Bash(forge merge *)")) and (.permissions.deny | index("Bash(vault kv get *)"))' "$o/.claude/settings.json" > /dev/null ||
+  { cat "$t/out.log"; fail "the org adapter's ask rule or the extra deny rule is missing"; }
 i --uninstall || { cat "$t/out.log"; fail "--uninstall failed"; }
 [ ! -e "$CLAUDE_CONFIG_DIR/CLAUDE.md" ] || fail "--uninstall left the global link"
 jq -e '. == {"theme":"dark"}' "$s" > /dev/null || { cat "$s"; fail "--uninstall did not restore the settings"; }
