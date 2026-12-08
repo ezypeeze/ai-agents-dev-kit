@@ -6,7 +6,7 @@ Every stage skill has these six parts, in this order:
 
 | Part | What it does |
 |---|---|
-| Entry | Reads the ticket (`dev-kit:tracker` `read`) and its PR (`dev-kit:git-host` `status`), and checks what must be true to start. If it is not, it says what is missing and stops. |
+| Entry | Reads the ticket (`dev-kit:tracker` `read`) and its PR (`dev-kit:git-host` `status`), and checks what must be true to start. If it is not, it says what is missing and stops. With no `org.yaml` (no `$DEVKIT_ORG_CONFIG` and none in the folder or above), it says so in one line, proposes `/dev-kit:onboard org`, and stops: it never invents stages, gates or a tracker (B22). |
 | Work | The stage's own recipe. Every action with a gate in `org.yaml` follows it. |
 | Exit proof | What shows the stage is done: a command, an output or a link that could have failed. |
 | Gate | Applies `exit`: on `go` it moves the ticket (`move`) and reports; on `ask` it stops for the user's yes. |

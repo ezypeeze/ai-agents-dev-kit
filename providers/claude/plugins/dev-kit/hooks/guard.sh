@@ -27,8 +27,10 @@ if [[ $cmd =~ git[[:space:]]+-C[[:space:]]+\"?([^\"[:space:]]+) ]]; then dir=${B
 elif [[ $cmd =~ ^cd[[:space:]]+\"?([^\"[:space:]\&\;]+) ]]; then dir=${BASH_REMATCH[1]}; fi
 dir=${dir/#\~/$HOME}
 g() { git -C "$dir" "$@" 2>/dev/null; }
-base() { # The branch the work merges into: the remote's default, else main.
-  local b; b=$(g rev-parse --abbrev-ref origin/HEAD) || b=origin/main
+base() { # The branch the work merges into: the org's git.base when this repo has it, else the remote's default, else main.
+  local b; b=$([ -f "${DEVKIT_ORG_CONFIG:-}" ] && yq '.git.base // ""' "$DEVKIT_ORG_CONFIG" 2>/dev/null)
+  if [ -n "$b" ] && g rev-parse -q --verify "origin/$b" >/dev/null; then echo "origin/$b"; return; fi
+  b=$(g rev-parse --abbrev-ref origin/HEAD) || b=origin/main
   echo "$b"
 }
 

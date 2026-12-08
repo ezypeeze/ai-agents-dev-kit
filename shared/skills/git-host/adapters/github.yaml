@@ -5,4 +5,5 @@ actions:
   push: ["Bash(git push *)"]
   pr: ["Bash(gh pr create *)"]
   merge: ["Bash(gh pr merge *)"]
+  deploy: ["Bash(gh workflow run *)"]
   release: ["Bash(gh workflow run *)", "Bash(gh release create *)"]

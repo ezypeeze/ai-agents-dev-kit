@@ -1,16 +1,16 @@
 ---
 name: tracker
-description: Read and write the org's tickets through one contract - read, move, comment, tick a criterion, create - whatever the tracker is (Jira, Trello or local files). Stage skills call it by operation. Use whenever a ticket is read or written, or the user names a ticket key or card.
+description: Read and write the org's tickets through one contract - read, move, comment, tick a criterion, create - whatever the tracker is (Jira, Trello, local files, or an adapter the org adds). Stage skills call it by operation. Use whenever a ticket is read or written, or the user names a ticket key or card.
 ---
 
 # Tracker
 
 The contract is fixed; the adapter is the org's. Never call a tracker's tools or API any other way.
 
-`$DEVKIT_ORG_CONFIG` is the org's `org.yaml`; when it is unset, use `.claude/org.yaml` in the session's folder or the nearest folder above it.
+`$DEVKIT_ORG_CONFIG` is the org's `org.yaml`; when it is unset, use `.claude/org.yaml` in the session's folder or the nearest folder above it. With none, say so in one line, propose `/dev-kit:onboard org`, and stop: never guess a tracker, a host or a gate.
 
 1. Read the adapter: `yq '.tracker' "$DEVKIT_ORG_CONFIG"` (`adapter`, and optionally `server`, `boards`, `ideas`), plus `client` and the stages' `status` names.
-2. Read `adapters/<adapter>.md` in this skill's folder and follow its recipe for the operation.
+2. Read the org's own `<org folder>/.claude/adapters/tracker/<adapter>.md` when it exists, else `adapters/<adapter>.md` in this skill's folder (G98), and follow its recipe for the operation. The org folder is two levels above `$DEVKIT_ORG_CONFIG`. A ticket keeps its criteria where `tracker.criteria` says, else under the ticket template's heading.
 
 | Operation | Input | Output |
 |---|---|---|
