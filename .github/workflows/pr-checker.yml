@@ -3,9 +3,8 @@
 name: pr-checker
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-  # release.yml starts it on the release PR, since a PR opened with GITHUB_TOKEN starts no workflow.
   workflow_dispatch:
 permissions:
   contents: read
