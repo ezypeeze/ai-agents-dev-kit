@@ -10,7 +10,7 @@ ai-agents-dev-kit/                    generic only: no org data, names or machin
   .claude-plugin/marketplace.json     dev-kit, dev-kit-client (G52, G71)
   .github/workflows/pr-checker.yml    one cheap CI job (G67, G92): check.sh, plugin validate, guard and install tests
   .github/workflows/release.yml       release-please: release PR, semver tag, GitHub release (G92)
-  .github/scripts/  .github/renovate.json   CI tests (own budget); pins kept current (G83)
+  .github/scripts/  .github/renovate.json + workflows/renovate.yml CI tests (own budget); pins kept current (G83, G93)
   README.md                           what it is, the one-command install, updates, layout
   .githooks/pre-commit                runs scripts/check.sh --staged
   install.sh                          the one command: machine, kit, orgs via onboard, tokens, apply (G72, G78)
