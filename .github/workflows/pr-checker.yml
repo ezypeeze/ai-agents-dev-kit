@@ -60,3 +60,5 @@ jobs:
         run: .github/scripts/test-guard.sh
       - name: Install tests
         run: .github/scripts/test-install.sh
+      - name: Workflow tests
+        run: node .github/scripts/test-wide-build.mjs

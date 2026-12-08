@@ -1,10 +1,10 @@
 export const meta = {
   name: 'wide-build',
-  description: 'Build a wide ticket: one builder per slice in its worktree, a review and fix round per slice, then the verifier over every criterion. Nothing is committed.',
+  description: 'Build a wide ticket: one builder per slice in its worktree, review and up to three fix rounds per slice, then the verifier over every criterion. Nothing is committed.',
   whenToUse: 'The build stage of a ticket whose approved plan spans several repos or many criteria, when the user starts it (G55). Ordinary builds use subagents.',
   phases: [
     { title: 'Build', detail: 'one builder per slice, in its own worktree' },
-    { title: 'Review', detail: 'each slice diff against its criteria and the repo rules, fixed once' },
+    { title: 'Review', detail: 'each slice diff, written to a file, against its criteria and the repo rules; up to three fix rounds' },
     { title: 'Verify', detail: 'every criterion proved with a check that could fail' },
   ],
 }
@@ -62,22 +62,40 @@ Slice: ${s.change}
 Criteria this slice serves:
 ${criteriaOf(s)}`
 
+// The ticket folder holds the worktrees, so a slice's diff file sits beside its worktree (B5).
+const diffOf = s => `${s.worktree.replace(/\/[^/]+\/?$/, '')}/${s.repo}.diff`
+const writeDiff = s => `First write the slice's diff to ${diffOf(s)}: \`git -C ${s.worktree} status --short\`, \`git -C ${s.worktree} diff --stat\` and \`git -C ${s.worktree} diff -U10\`, plus the content of every untracked file. Then read it from there.`
+const review = (s, round) => agent(
+  `${writeDiff(s)}\n\nReview that change against its slice and criteria and the repo's AGENTS.md. Report only real defects: wrong behaviour, a criterion not met, a broken rule of the repo, a security problem. Change no files except the diff file.\n\n${brief(s)}`,
+  { label: `review:${s.repo}:${round}`, phase: 'Review', schema: REVIEW, effort: 'high' },
+).then(r => (r ? r.findings : []))
+const findingsText = fs => fs.map(f => `- ${f.file}${f.line ? `:${f.line}` : ''} ${f.problem} -> ${f.fix}`).join('\n')
+
+// Up to three fix rounds per slice, as in the build skill (B3): rounds 1 and 2 by a builder with the
+// findings, round 3 by a builder on opus with every finding so far. What is still open goes back as is.
 const slices = await pipeline(
   args.slices,
   s => agent(brief(s), { label: `build:${s.repo}`, phase: 'Build', agentType: 'dev-kit:builder' }),
-  (built, s) => agent(
-    `Review the uncommitted change in ${s.worktree} (\`git -C ${s.worktree} diff\` and the untracked files) against its slice and criteria and the repo's AGENTS.md. Report only real defects: wrong behaviour, a criterion not met, a broken rule of the repo, a security problem. Change no files.\n\n${brief(s)}`,
-    { label: `review:${s.repo}`, phase: 'Review', schema: REVIEW, effort: 'high' },
-  ).then(r => ({ built, findings: r ? r.findings : [] })),
-  (r, s) => r.findings.length
-    ? agent(`${brief(s)}\n\nFix these review findings at the root cause, then run the repo's lint and tests again:\n${r.findings.map(f => `- ${f.file}${f.line ? `:${f.line}` : ''} ${f.problem} -> ${f.fix}`).join('\n')}`,
-      { label: `fix:${s.repo}`, phase: 'Review', agentType: 'dev-kit:builder' }).then(fixed => ({ ...r, fixed }))
-    : r,
+  async (built, s) => {
+    const rounds = []
+    let findings = await review(s, 0)
+    for (let round = 1; findings.length && round <= 3; round++) {
+      const all = rounds.flatMap(r => r.findings).concat(findings)
+      const fixed = await agent(
+        `${brief(s)}\n\nThe diff is in ${diffOf(s)}. Fix ${round === 3 ? 'every finding so far' : 'these review findings'} at the root cause, run the covering tests again, and report any \`Ruling:\` line:\n${findingsText(round === 3 ? all : findings)}`,
+        { label: `fix:${s.repo}:${round}`, phase: 'Review', agentType: 'dev-kit:builder', ...(round === 3 ? { model: 'opus' } : {}) },
+      )
+      rounds.push({ round, findings, fixed })
+      findings = await review(s, round)
+    }
+    if (findings.length) log(`${s.repo}: ${findings.length} finding(s) still open after ${rounds.length} round(s)`)
+    return { built, rounds, open: findings, diff: diffOf(s) }
+  },
 )
 
 // Barrier: criteria can span repos, so the verifier needs every slice done.
 phase('Verify')
-const where = args.slices.map(s => `- ${s.repo}: ${s.worktree}`).join('\n')
+const where = args.slices.map(s => `- ${s.repo}: ${s.worktree} (diff: ${diffOf(s)})`).join('\n')
 const verdict = await agent(
   `Ticket ${args.ticket}. Prove each criterion; work only in these worktrees:\n${where}\n\nCriteria:\n${args.criteria.map(c => `- ${c.id} ${c.text} Proof: ${c.proof}`).join('\n')}`,
   { label: 'verify', phase: 'Verify', schema: VERDICTS, agentType: 'dev-kit:verifier' },

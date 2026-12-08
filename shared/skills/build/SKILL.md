@@ -28,7 +28,7 @@ The ticket's folder, `$DEVKIT_WORKTREES/<ticket>/`, holds the build's memory out
 4. Run `/simplify`, then `/code-review high --fix`; add `/security-review` when the ticket touches a trust boundary (HTTP, auth, uploads, queues, webhooks, secrets).
 5. Always run the `verifier` subagent, however small the change, with the criteria and the diff files: tests you or a builder ran are not the proof. It proves each criterion with a check that could fail and reports pass or fail with the evidence. A failed criterion goes back to its slice's builder as in step 3.
 
-Wide tickets (the plan spans several repos or many criteria): when the user types `/dev-kit:wide-build`, pass it `args` from the approved plan, `{ticket, criteria: [{id, text, proof}], slices: [{repo, worktree, change, criteria: [ids]}]}` with absolute worktree paths. It runs steps 1, 2 and 5 for every slice; read its result, ledger it, then do step 4 yourself. Never start it unasked: it costs far more tokens than subagents (G55).
+Wide tickets (the plan spans several repos or many criteria): when the user types `/dev-kit:wide-build`, pass it `args` from the approved plan, `{ticket, criteria: [{id, text, proof}], slices: [{repo, worktree, change, criteria: [ids]}]}` with absolute worktree paths. It runs steps 1, 2, 3 and 5 for every slice: diff files beside the worktrees, up to three fix rounds (the third on opus) and the verifier. Read its result, ledger each slice, its rounds and the builders' `Ruling:` lines, take findings still open to the Gate, then do step 4 yourself. Never start it unasked: it costs far more tokens than subagents (G55).
 
 ## Exit proof
 
