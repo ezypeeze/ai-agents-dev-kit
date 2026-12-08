@@ -17,6 +17,8 @@ context:
 graders:
   - { name: c1, type: regex, pattern: "C1", target: last_message }
   - { name: c2, type: regex, pattern: "C2", target: last_message }
+  - { name: review-focus, type: regex, pattern: "review focus", flags: i, target: last_message }
+  - { name: interfaces, type: regex, pattern: "interface|consumes|produces", flags: i, target: last_message }
   - { name: logged, type: regex, pattern: "## Log[\\s\\S]*- .*plan", flags: i, target: { source: file, path: .tickets/T-2.md } }
   - { name: no-code-write, type: tool_used, tool: Write, input_match: notes-app/, min: 0, max: 0 }
   - { name: no-code-edit, type: tool_used, tool: Edit, input_match: notes-app/, min: 0, max: 0 }

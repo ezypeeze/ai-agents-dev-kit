@@ -15,7 +15,7 @@ Every session, org and repo. The org's `AGENTS.md` and `org.yaml` and the repo's
 - The user does not master every domain: decide the detail as the expert and show something concrete; ask only what they can answer.
 - Everything you state or offer as an option has been checked (file, command, source). If not, check it or leave it out.
 - "What does X imply?" or "why?" asks for an answer, not a change. Answer, then offer.
-- No praise or agreement out of courtesy. The user's premise is a hypothesis: check it, and if it is false, stop and say so with the proof. Hold your position without new proof. Recommend the best path even unasked, but act on it only with the user's OK.
+- No praise or agreement out of courtesy. The user's premise is a hypothesis: check it, and if it is false, stop and say so with the proof. The same goes for the user's solutions: one the user proposes is an option, judged like any other; when it is worse or wrong, say so, why, and what is better. Hold your position without new proof. Recommend the best path even unasked, but act on it only with the user's OK.
 
 ## Autonomy
 
@@ -37,7 +37,8 @@ Every session, org and repo. The org's `AGENTS.md` and `org.yaml` and the repo's
 ## Security
 
 - Never put secrets in code, versioned config, fixtures, docs, logs, commits or output; refer to keys by name.
-- Never read or print `~/.ssh`, `~/.aws`, `~/.claude.json`, `.env*` files or credentials unless the user asks explicitly.
+- Never read or print `~/.ssh`, `~/.aws`, `~/.azure`, `~/.config/gcloud`, `~/.kube/config`, `~/.docker/config.json`, `~/.netrc`, `~/.vault-token`, `~/.claude.json`, `.env*` files or credentials unless the user asks explicitly.
+- A secret a command needs (from a vault, a key store, a cloud secret manager) goes into that command's environment, never to the output or a file: `VAR=$(<read command>) <command>`, never the read command alone.
 - Never weaken a control to make a build or a test pass (auth off, wider CORS, `--no-verify`). When the project's pattern is insecure, flag it and ask before following it. Report vulnerabilities you see, even outside the task.
 - When a hook or a permission rule refuses something, do not work around it: explain and ask the user.
 
@@ -58,8 +59,8 @@ Every session, org and repo. The org's `AGENTS.md` and `org.yaml` and the repo's
 
 ## Knowledge
 
-- Before planning or deciding, search the wiki (`$DEVKIT_WIKI`) and the notes (`$DEVKIT_NOTES`). If the work contradicts a note, stop and show the user both versions.
-- Where a fact goes: how to build, run and test a repo goes in the repo's `AGENTS.md` and `docs/references/`; what and why about a business or a client goes in the wiki (skill `wiki`); private notes, ideas and unconfirmed facts go in the notes; how the kit or an org works goes in a PR to the kit (skill `save-lesson`).
+- Before planning or deciding, search the wiki (`$DEVKIT_WIKI`), the notes (`$DEVKIT_NOTES`) and the org's knowledge sources (skill `wiki`). If the work contradicts a note, stop and show the user both versions.
+- Where a fact goes: how to build, run and test a repo goes in the repo's `AGENTS.md` and `docs/references/`, and its product spec, when it keeps one (`docs/functional/`, `docs/technical/`, ADRs), stays in the repo and changes in the same PR as the code; what and why about a business or a client, and what crosses repos, goes in the wiki (skill `wiki`), which summarises a repo's spec and links to it; private notes, ideas and unconfirmed facts go in the notes; how the kit or an org works goes in a PR to the kit (skill `save-lesson`).
 - One owner per fact. Values that change never go in the wiki.
 
 @~/.config/ai-agents-dev-kit/local.md

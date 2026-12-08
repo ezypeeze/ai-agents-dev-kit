@@ -1,6 +1,7 @@
 ---
 name: handoff
-description: Handoff stage for client orgs - hand the PR and the ticket to the client team the way the user would, with every write to the client's tracker behind the user's OK. Use when a client ticket's PR is ready for the client's review, or the user says "handoff", "pass it to the team" (in any language).
+description: Use in a client org when a ticket's PR is ready for the client team's review, or the user asks to hand it off or pass it to the team (in any language).
+argument-hint: "<ticket>"
 ---
 
 # Handoff
@@ -27,7 +28,7 @@ Follows the six parts of every stage. Only for orgs with `client: true`: the tra
 
 ## Where we are
 
-- The local ticket file (`<org folder>/.tickets/<KEY>.md`): what was handed over and when. Then "what we learned and where it goes".
+- The local ticket file (`<org folder>/.tickets/<KEY>.md`): what was handed over and when. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
 
 ## Next
 

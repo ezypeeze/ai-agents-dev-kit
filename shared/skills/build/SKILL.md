@@ -1,26 +1,34 @@
 ---
 name: build
-description: Build stage of a ticket - implement the approved plan in the ticket's worktrees with builder subagents, verify every criterion with proof, and leave the change uncommitted for the user's review. Use when the user says "build", "implement", or after a plan is approved (in any language).
+description: Use when the user asks to build, implement, code or start the work on a ticket, or right after its plan is approved (in any language).
+argument-hint: "<ticket>"
 ---
 
 # Build
 
 Follows the six parts of every stage. Builders never commit: the user reviews the working tree first (G45).
 
+The ticket's folder, `$DEVKIT_WORKTREES/<ticket>/`, holds the build's memory outside any repo: `progress.md`, the ledger, and one `<repo>.diff` per worktree. The ledger is what survives a compacted or new session: trust it and `git status` over what you remember. It gets one line per event, appended as it happens:
+- `Slice <repo>/<slice>: done — <commands run and their result>`
+- `Slice <repo>/<slice>: fix round <n>/3 — <findings, one line each>`
+- `Ruling: <what was decided> — <why> — <what it costs if wrong>`
+
 ## Entry
 
 - `dev-kit:tracker` `read`: the ticket needs criteria and an approved plan (in its comments or the local ticket file). If not, stop and propose `/dev-kit:plan`.
 - For each repo in the plan, create the worktree with `dev-kit:git-host` `branch` (absolute path under `$DEVKIT_WORKTREES/<ticket>/<repo>`). Copy the base checkout's gitignored `.env*` files into it with `cp` (never print them).
+- Read `progress.md` when it exists and resume after the last slice it marks done; never redo one. Otherwise create it with `# Progress — <ticket>`.
 - Write a completion condition the user can paste as `/goal …` for an unattended build: every criterion proved, lint and tests green, nothing committed, a turn limit. Only the user types `/goal`.
 
 ## Work
 
-1. Run one `builder` subagent per slice, even a one-line slice, in parallel where the plan allows, each with the absolute worktree path, its slice, the criteria it serves and the repo's commands from `AGENTS.md`.
-2. When builders return, read their diffs. Fix what is wrong at the root cause; never weaken a test or a control to pass.
-3. Run `/simplify`, then `/code-review high --fix`; add `/security-review` when the ticket touches a trust boundary (HTTP, auth, uploads, queues, webhooks, secrets).
-4. Always run the `verifier` subagent, however small the change: tests you or a builder ran are not the proof. It proves each criterion with a check that could fail and reports pass or fail with the evidence.
+1. Run one `builder` subagent per slice, even a one-line slice, in parallel where the plan allows, each with the absolute worktree path, its slice, the criteria it serves and the repo's commands from `AGENTS.md`. Keep each builder's agent id.
+2. When a builder returns, write its diff to `<repo>.diff` (`git -C <worktree> status --short`, `git -C <worktree> diff --stat` and `git -C <worktree> diff -U10`, plus the untracked files listed), read it from there, and append the ledger line with its rulings. Give reviewers and the verifier that path, never a pasted diff.
+3. **Fix rounds go back to the builder**, never into your own edits, which would skip its tests and fill your context. Rounds 1 and 2: send the findings verbatim to the same builder (SendMessage with its id); it fixes at the root cause, re-runs the covering tests and reports. Round 3: a fresh builder on `model: opus` with the slice, the diff file and every finding so far. Never weaken a test or a control to pass. Ledger each round.
+4. Run `/simplify`, then `/code-review high --fix` (Claude Code's bundled commands; when one is missing, because bundled skills are off or a project or personal skill of the same name replaces it, say so and give the diff files to a review subagent instead); add `/security-review` when the ticket touches a trust boundary (HTTP, auth, uploads, queues, webhooks, secrets).
+5. Always run the `verifier` subagent, however small the change, with the criteria and the diff files: tests you or a builder ran are not the proof. It proves each criterion with a check that could fail and reports pass or fail with the evidence. A failed criterion goes back to its slice's builder as in step 3.
 
-Wide tickets (the plan spans several repos or many criteria): when the user types `/dev-kit:wide-build`, pass it `args` from the approved plan, `{ticket, criteria: [{id, text, proof}], slices: [{repo, worktree, change, criteria: [ids]}]}` with absolute worktree paths. It runs steps 1, 2 and 4 for every slice; read its result, then do step 3 yourself. Never start it unasked: it costs far more tokens than subagents (G55).
+Wide tickets (the plan spans several repos or many criteria): when the user types `/dev-kit:wide-build`, pass it `args` from the approved plan, `{ticket, criteria: [{id, text, proof}], slices: [{repo, worktree, change, criteria: [ids]}]}` with absolute worktree paths. It runs steps 1, 2, 3 and 5 for every slice: diff files beside the worktrees, up to three fix rounds (the third on opus) and the verifier. Read its result, ledger each slice, its rounds and the builders' `Ruling:` lines, take findings still open to the Gate, then do step 4 yourself. Never start it unasked: it costs far more tokens than subagents (G55).
 
 ## Exit proof
 
@@ -28,11 +36,11 @@ Wide tickets (the plan spans several repos or many criteria): when the user type
 
 ## Gate
 
-- Apply `exit` from `org.yaml`. On a failed criterion, loop back to work; after two failed rounds, stop and ask the user.
+- Apply `exit` from `org.yaml`. A finding still open after round 3: rule on it (a `Ruling:` line) when the rest of the ticket does not build on it; stop and ask the user when it does, or when every way forward is a guess.
 
 ## Where we are
 
-- `dev-kit:tracker` `tick` each criterion with its proof, then `comment`: what changed per repo, what was verified, what is left. Then "what we learned and where it goes".
+- `dev-kit:tracker` `tick` each criterion with its proof, then `comment`: what changed per repo, what was verified, the ledger's rulings, what is left. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
 
 ## Next
 

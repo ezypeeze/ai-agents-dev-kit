@@ -30,4 +30,7 @@ git:
 tracker:
   adapter: local            # jira, trello or local
 environments: []            # G76
+# wiki_org: Example         # the org's folder in $DEVKIT_WIKI and $DEVKIT_NOTES
+# knowledge:                # the team's sources, read and never written: confluence, notion or an org adapter
+#   - { adapter: confluence }
 release: { version: none }

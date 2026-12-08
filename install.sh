@@ -35,15 +35,16 @@ tools() {
     local cmd="brew install ${miss[*]}"
     [ "$MODE" = --apply ] && [ "$(prompt "Missing: ${miss[*]}. Run: $cmd?" y)" = y ] && $cmd && return 0
     say "missing: ${miss[*]} (install with: $cmd)"
-  else say "missing: ${miss[*]} (install with your package manager; check-jsonschema with pipx)"; fi
+  else say "missing: ${miss[*]} (install with your package manager; yq v4 from github.com/mikefarah/yq; check-jsonschema with pipx)"; fi
   return 1
 }
 tools jq yq git || die "jq, yq and git are needed to go on"
+yq --version 2>&1 | grep -q mikefarah || die "yq must be v4 from github.com/mikefarah/yq (the Python yq reads YAML differently)"
 tools claude gitleaks check-jsonschema || true
 # One command from a download (G92): add the marketplace and run the copy Claude Code keeps updated.
 if [ ! -f "$SCHEMA" ]; then
   command -v claude >/dev/null || die "install Claude Code first: https://code.claude.com/docs"
-  claude plugin marketplace add "${DEVKIT_REPO:-OWNER/$NAME}" >&2 || die "could not add the marketplace"
+  claude plugin marketplace add "${DEVKIT_REPO:?set DEVKIT_REPO=<owner>/$NAME, as the README shows}" >&2 || die "could not add the marketplace"
   exec bash "$(clone)/install.sh" "$@"
 fi
 mkdir -p "$SDIR"
@@ -66,17 +67,25 @@ answer() { # jq path in the state, question, default: asks once, then never agai
   ans=$(prompt "$2" "$3"); ans=${ans/#\~/$HOME}
   st_set --argjson p "$1" --arg v "$ans" 'setpath($p; $v)'
 }
-valid() { # Is this org.yaml valid against the schema, with adapters the kit has?
-  local y=$1
+adapter() { # org folder, type, name: the org's own adapter first, then the kit's (G98)
+  local p=$1/.claude/adapters/$2/$3.yaml; [ -f "$p" ] || p=$KIT/shared/skills/$2/adapters/$3.yaml; echo "$p"; }
+adapters() { # The adapter files an org.yaml uses: git host, tracker, then each observe and knowledge source.
+  local f=${1%/.claude/org.yaml} o
+  adapter "$f" git-host "$(yq .git.adapter "$1")"; adapter "$f" tracker "$(yq .tracker.adapter "$1")"
+  for o in $(yq '.observe // [] | .[].adapter' "$1"); do adapter "$f" observe "$o"; done
+  for o in $(yq '.knowledge // [] | .[].adapter' "$1"); do adapter "$f" wiki "$o"; done
+}
+valid() { # Is this org.yaml valid against the schema, with every adapter it names?
+  local y=$1 a
   [ -f "$y" ] && command -v check-jsonschema >/dev/null || return 1
   check-jsonschema -q --schemafile "$SCHEMA" "$y" >/dev/null 2>&1 || return 1
-  [ -f "$KIT/shared/skills/git-host/adapters/$(yq .git.adapter "$y").yaml" ] &&
-    [ -f "$KIT/shared/skills/tracker/adapters/$(yq .tracker.adapter "$y").yaml" ]
+  while IFS= read -r a; do [ -f "$a" ] || return 1; done < <(adapters "$y")
 }
-candidates() { # Folders with two or more git repos one or two levels down (an org's repos, or its projects').
+candidates() { # Onboarded org folders not yet added, then folders with two or more git repos one or two levels down.
+  { find "$HOME" -maxdepth 6 \( -name Library -o -name node_modules -o \( -name '.?*' ! -name .claude \) \) -prune -o -path '*/.claude/org.yaml' -print 2>/dev/null | sed 's|/\.claude/org\.yaml$||'
   find "$HOME" -maxdepth 7 \( -name Library -o -name node_modules -o \( -name '.?*' ! -name .git \) \) -prune \
     -o -type d -name .git -print 2>/dev/null | sed 's|/[^/]*/\.git$||' | awk '{ print; sub(/\/[^\/]*$/, ""); print }' |
-    sort | uniq -c | awk '$1 >= 2 { sub(/^ *[0-9]+ /, ""); print }' | grep "^$HOME/" | grep -vxF -e "$(jq -r '.orgs[].folder' "$STATE")" || true
+    sort | uniq -c | awk '$1 >= 2 { sub(/^ *[0-9]+ /, ""); print }'; } | awk '!s[$0]++' | grep "^$HOME/." | grep -vxF -e "$(jq -r '.orgs[].folder' "$STATE")" || true
 }
 onboard() { # Opens Claude in the org folder on the onboard skill; the user leaves with /exit (G78).
   command -v claude >/dev/null && [ -t 0 ] || { say "$1: open Claude in $2 and run /dev-kit:onboard $3"; return 0; }
@@ -88,7 +97,7 @@ onboard() { # Opens Claude in the org folder on the onboard skill; the user leav
 add_orgs() {
   local c=() f o i=0
   while IFS= read -r f; do c+=("$f"); done < <(candidates)
-  for f in ${c[@]+"${c[@]}"}; do i=$((i + 1)); say "$i) $f"; done
+  for f in ${c[@]+"${c[@]}"}; do i=$((i + 1)); say "$i) $f$([ -f "$f/.claude/org.yaml" ] && echo " (onboarded)")"; done
   while f=$(prompt "Org folder: a number above, a path, or empty to stop" ""); [ -n "$f" ]; do
     if [[ $f =~ ^[0-9]+$ ]]; then f=${c[$((f - 1))]:-}; fi
     f=${f/#\~/$HOME}; [ -d "$f" ] || { say "no folder $f"; continue; }
@@ -99,15 +108,32 @@ add_orgs() {
     NEW_ORGS+=("$o")
   done
 }
+folders() { # Changes an answer given before (G100): the shared folders, then one org's own.
+  local o p q
+  st_set 'del(.git_folders)' # asked again below, for the folders as they are now
+  for p in wiki notes; do st_set --arg p "$p" --arg v "$(prompt "Shared $p folder (empty for none)" "$(st ".$p")" | sed "s|^~|$HOME|")" '.[$p] = $v'; done
+  o=$(prompt "Change one org's worktrees, own wiki or own notes? Its name, or empty for none ($(jq -r '.orgs | keys | join(", ")' "$STATE"))" "")
+  [ -n "$o" ] && [ -n "$(st ".orgs[\"$o\"].folder")" ] || return 0
+  for p in worktrees wiki notes; do q=$(prompt "$o: $p folder (empty: the shared one)" "$(st ".orgs[\"$o\"].$p")" | sed "s|^~|$HOME|")
+    st_set --arg o "$o" --arg p "$p" --arg v "$q" '.orgs[$o][$p] = $v'; done
+}
+git_store() { # A synced folder (Drive, iCloud, Dropbox, OneDrive) keeps its history outside, where sync cannot break it.
+  local g=(); case $1 in */Library/CloudStorage/* | */Library/Mobile\ Documents/* | */Dropbox/* | */OneDrive*) g=(--separate-git-dir "$SDIR/git/$(basename "$1")-$(cksum <<< "$1" | cut -d' ' -f1).git") ;; esac
+  mkdir -p "$1" "$SDIR/git" && git init -q ${g[@]+"${g[@]}"} "$1" &&
+    { git -C "$1" add -A && git -C "$1" commit -qm "Start the history" 2>/dev/null || say "$1: in git; commit its current state once git knows who you are"; }
+}
 orgs() {
-  local o q f
+  local o q f k
   answer '["wiki"]' "Wiki folder, DEVKIT_WIKI (empty for none):" ""
   answer '["notes"]' "Notes folder, DEVKIT_NOTES (empty for none):" ""
   if [ "$MODE" = --apply ]; then
     if [ "$(jq '.orgs | length' "$STATE")" -eq 0 ]; then q=org
-    else q=$(prompt "Add an org, a project, or reconfigure an org? (org/project/reconfigure/no)" no); fi
+    else q=$(prompt "Add an org or a project, reconfigure or remove an org, or change folders? (org/project/reconfigure/remove/folders/no)" no); fi
     case $q in
       org) add_orgs ;;
+      folders) folders ;;
+      remove) o=$(prompt "Remove which org from the kit? Its folder and files stay. ($(jq -r '.orgs | keys | join(", ")' "$STATE"))" "")
+        [ -n "$(st ".orgs[\"$o\"].folder")" ] && [ "$(prompt "Undo everything the kit applied for $o? (y/n)" n)" = y ] && st_set --arg o "$o" 'del(.orgs[$o])' ;;
       project | reconfigure) o=$(prompt "Which org? ($(jq -r '.orgs | keys | join(", ")' "$STATE"))" "")
         f=$(st ".orgs[\"$o\"].folder"); [ -n "$f" ] || die "no org $o"
         if [ "$q" = project ]; then onboard "$o" "$f" project; else onboard "$o" "$f" "org --reconfigure"; fi ;;
@@ -116,10 +142,17 @@ orgs() {
   command -v check-jsonschema >/dev/null || say "check-jsonschema is missing, so no org.yaml can be validated or applied"
   for o in $(jq -r '.orgs | keys[]' "$STATE"); do
     f=$(st ".orgs[\"$o\"].folder")
+    if [ ! -d "$f" ]; then # a moved or deleted org folder: never retried forever, never dropped without a yes
+      [ "$MODE" = --apply ] && [ -t 0 ] || { say "$o: its folder $f is gone (run install.sh in a terminal to move or remove it)"; continue; }
+      q=$(prompt "$o: $f is gone. Its new folder, 'remove' to drop $o from the kit, or empty to keep it as it is" ""); q=${q/#\~/$HOME}
+      [ "$q" = remove ] && { st_set --arg o "$o" 'del(.orgs[$o])'; continue; }
+      [ -n "$q" ] && [ -d "$q" ] || { say "$o: kept as it is"; continue; }
+      q=$(cd "$q" && pwd -P); st_set --arg o "$o" --arg f "$f" --arg n "$q" '.orgs[$o] |= (.folder = $n | .worktrees |= (if (. // "") | startswith($f) then $n + .[($f | length):] else . end))'; f=$q
+    fi
     if ! valid "$f/.claude/org.yaml"; then # an org.yaml a new kit release no longer accepts is reconfigured, not redone
       [ "$MODE" = --apply ] && onboard "$o" "$f" "org$([ -f "$f/.claude/org.yaml" ] && echo ' --reconfigure')"
       if ! valid "$f/.claude/org.yaml"; then
-        say "$o: no valid $f/.claude/org.yaml yet, so it is not applied (run again to onboard it)"
+        say "$o: no valid $f/.claude/org.yaml yet (schema or a missing adapter), so it is not applied (run again to onboard it)"
         [ -f "$f/.claude/org.yaml" ] && command -v check-jsonschema >/dev/null &&
           check-jsonschema --schemafile "$SCHEMA" "$f/.claude/org.yaml" >&2 || true
         continue
@@ -127,9 +160,14 @@ orgs() {
     fi
     answer "[\"orgs\",\"$o\",\"worktrees\"]" "Worktree root for $o:" "$f/.worktrees"
     answer "[\"orgs\",\"$o\",\"git\"]" "Keep $o's config in a git repo in its folder (G79)? (y/n)" y
-    # shellcheck disable=SC2046 # one word per CLI name
-    tools $(yq '.requires.cli // [] | .[]' "$KIT/shared/skills/git-host/adapters/$(yq .git.adapter "$f/.claude/org.yaml").yaml") || true
+    # shellcheck disable=SC2046 # one word per CLI name: the org's own needs, then its adapters'
+    tools $(adapters "$f/.claude/org.yaml" | cat - <(echo "$f/.claude/org.yaml") | while IFS= read -r a; do yq '.requires.cli // [] | .[]' "$a"; done | sort -u) || true
   done
+  while IFS= read -r f; do # offered once per wiki and notes folder, never forced; later changes on request (G101)
+    k="[\"git_folders\",$(str "$f")]"; [ "$(jq --argjson k "$k" 'getpath($k) == null' "$STATE")" = true ] || continue
+    answer "$k" "Keep $f in git, so every change can be undone (recommended)? (y/n)" y
+    [ "$MODE" = --apply ] && [ "$(jq -r --argjson k "$k" 'getpath($k)' "$STATE")" = y ] && [ ! -e "$f/.git" ] && git_store "$f"
+  done < <(jq -r "$INUSE"' | .[]' "$STATE")
 }
 
 # Desired state: one JSON item per line, tagged with its org. link: symlink; file: exact content; seed: a file
@@ -144,8 +182,7 @@ A() { item --arg k arr --arg f "$1" --argjson path "$2" --arg v "$3"; }
 
 ask_rules() { # Gates x adapters (G73): the permission patterns of every action whose gate is ask.
   local y=$1 g gh tr srv
-  gh=$KIT/shared/skills/git-host/adapters/$(yq .git.adapter "$y").yaml
-  tr=$KIT/shared/skills/tracker/adapters/$(yq .tracker.adapter "$y").yaml
+  gh=$(adapters "$y" | sed -n 1p); tr=$(adapters "$y" | sed -n 2p)
   srv=$(yq '.tracker.server // ""' "$y"); [ -n "$srv" ] || srv=$(yq '.requires.mcp // ""' "$tr")
   for g in $(yq '.gates | to_entries | .[] | select(.value == "ask") | .key' "$y"); do
     r=$(yq ".actions.$g // [] | .[]" "$gh"; yq ".actions.$g // [] | .[]" "$tr" | while IFS= read -r t; do
@@ -156,6 +193,7 @@ ask_rules() { # Gates x adapters (G73): the permission patterns of every action 
   yq '.extra_ask // [] | .[]' "$y"
 }
 
+INUSE='[.wiki, .notes, (.orgs[] | .wiki, .notes)] | map(select(. != null and . != "")) | unique'
 desired() {
   [ "$MODE" = --uninstall ] && return 0
   local us=$CONF/settings.json root=$KIT kind r o f y sl d ign
@@ -192,8 +230,10 @@ desired() {
     V "$sl" '["env","DEVKIT_WORKTREES"]' "$(str "$(st ".orgs[\"$o\"].worktrees")")"
     V "$sl" '["env","DEVKIT_ORG_CONFIG"]' "$(str "$y")"
     [ "$(yq '.wiki_org // ""' "$y")" = "" ] || V "$sl" '["env","DEVKIT_WIKI_ORG"]' "$(str "$(yq .wiki_org "$y")")"
+    for d in wiki notes; do r=$(st ".orgs[\"$o\"].$d"); [ -z "$r" ] || V "$sl" "[\"env\",\"DEVKIT_$(tr '[:lower:]' '[:upper:]' <<< "$d")\"]" "$(str "$r")"; done # the org's own folders win (G99)
     [ "$(yq .client "$y")" = true ] && V "$f/.claude/settings.json" "[\"enabledPlugins\",\"dev-kit-client@$NAME\"]" true
     ask_rules "$y" | sort -u | while IFS= read -r r; do A "$f/.claude/settings.json" '["permissions","ask"]' "$r"; done
+    yq '.extra_deny // [] | .[]' "$y" | while IFS= read -r r; do A "$f/.claude/settings.json" '["permissions","deny"]' "$r"; done
     yq -o=json -I=0 '.local_mcp // [] | .[]' "$y" |
       while IFS= read -r r; do item --arg k mcp --arg dir "$f" --argjson m "$r"; done
   done

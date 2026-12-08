@@ -7,10 +7,10 @@ description: Check an environment's health after a deploy or on request - new er
 
 Read-only. Never change a dashboard, an alert or a service.
 
-`$DEVKIT_ORG_CONFIG` is the org's `org.yaml`; when it is unset, use `.claude/org.yaml` in the session's folder or the nearest folder above it.
+`$DEVKIT_ORG_CONFIG` is the org's `org.yaml`; when it is unset, use `.claude/org.yaml` in the session's folder or the nearest folder above it. With none, say so in one line, propose `/dev-kit:onboard org`, and stop: never guess a tracker, a host or a gate.
 
 1. Read the services: `yq '.observe' "$DEVKIT_ORG_CONFIG"` (each `adapter` and optional `server`) and, for a watch, the environment's `watch` (`observe` list and `minutes`). Projects, dashboards, zones and URLs are in the org's `CLAUDE.local.md`.
-2. For each adapter, read `adapters/<adapter>.md` in this skill's folder. If its MCP server is not connected, tell the user to run `/mcp` and authenticate it (a local server's token comes only from `install.sh`, G38).
+2. For each adapter, read the org's own `<org folder>/.claude/adapters/observe/<adapter>.md` when it exists, else `adapters/<adapter>.md` in this skill's folder (G98). If its MCP server is not connected, tell the user to run `/mcp` and authenticate it (a local server's token comes only from `install.sh`, G38).
 3. Compare a window after the change (the deploy time, from the run or the tag) with the same length before it.
 
 ## Report

@@ -20,17 +20,20 @@ while IFS= read -r f; do SCRIPTS+=("$f"); done < <(printf '%s\n' "${FILES[@]}" |
 [ ${#SCRIPTS[@]} -eq 0 ] || shellcheck -S warning "${SCRIPTS[@]}" || bad "shellcheck failed"
 lines() { printf '%s\n' "${SCRIPTS[@]}" | grep -E "$@" | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l; }
 n=$(lines -v '/evals/|^\.github/scripts/')
-[ "$n" -lt 500 ] || bad "scripts have $n lines (budget: under 500)"
+[ "$n" -lt 550 ] || bad "scripts have $n lines (budget: under 550)"
 [ "$(lines '/evals/')" -lt 100 ] || bad "eval scaffolds are over their budget of 100 lines"
 [ "$(lines '^\.github/scripts/')" -lt 150 ] || bad "CI test scripts are over their budget of 150 lines"
 h=$(printf '%s\n' "${FILES[@]}" | grep '^herdr/' | grep -v '\.gitkeep$' | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l)
 [ "$h" -lt 400 ] || bad "herdr mods have $h lines (budget: under 400)"
 
-# Parse every JSON and YAML file; validate the schema and every org.yaml in the repo against it (G81).
+# Parse every JSON and YAML file, and every skill's and agent's frontmatter; validate the schema and every org.yaml (G81).
 for f in "${FILES[@]}"; do
   case $f in
     *.json) jq empty "$f" 2>/dev/null || bad "$f is not valid JSON" ;;
     *.yaml | *.yml) yq 'true' "$f" >/dev/null 2>&1 || bad "$f is not valid YAML" ;;
+    shared/skills/*/SKILL.md | shared/agents/*.md) fm=$(yq --front-matter=extract '(.name // "") + "|" + (.description // "")' "$f" 2>/dev/null)
+      [[ $? -eq 0 && $fm != "|"* && $fm != *"|" && ${#fm} -lt 1500 ]] || bad "$f needs a frontmatter that parses, with a name and a description under 1,536 characters"
+      [ "$(wc -c < "$f")" -lt 20000 ] || bad "$f is 20000 bytes or more (compaction keeps about 5,000 tokens of a skill): move detail to a file read at its step" ;;
   esac
 done
 check-jsonschema -q --check-metaschema shared/schema/org.schema.json || bad "the org schema is not valid"

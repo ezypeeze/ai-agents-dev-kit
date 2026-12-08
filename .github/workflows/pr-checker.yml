@@ -3,9 +3,8 @@
 name: pr-checker
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-  # release.yml starts it on the release PR, since a PR opened with GITHUB_TOKEN starts no workflow.
   workflow_dispatch:
 permissions:
   contents: read
@@ -61,3 +60,5 @@ jobs:
         run: .github/scripts/test-guard.sh
       - name: Install tests
         run: .github/scripts/test-install.sh
+      - name: Workflow tests
+        run: node .github/scripts/test-wide-build.mjs

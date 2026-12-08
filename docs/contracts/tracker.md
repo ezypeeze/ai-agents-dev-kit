@@ -1,6 +1,6 @@
 # Tracker contract (G61, G74)
 
-The `dev-kit:tracker` skill implements these five operations, with one adapter per tracker in `shared/skills/tracker/adapters/` (`jira`, `trello`, `local`); `org.yaml` names the adapter (`tracker: { adapter: jira }`). Stage skills ask for `dev-kit:tracker` and an operation by name; they never name a tracker or its tools. Settings (stage names, boards, prefixes) come from `$DEVKIT_ORG_CONFIG`; values that must stay on the machine (site, cloud ID, account IDs) come from the org's `CLAUDE.local.md`.
+The `dev-kit:tracker` skill implements these five operations, with one adapter per tracker in `shared/skills/tracker/adapters/` (`jira`, `trello`, `local`) or in the org's `.claude/adapters/tracker/` (`adapter.md`); `org.yaml` names the adapter (`tracker: { adapter: jira }`). Stage skills ask for `dev-kit:tracker` and an operation by name; they never name a tracker or its tools. Settings (stage names, boards, prefixes) come from `$DEVKIT_ORG_CONFIG`; values that must stay on the machine (site, cloud ID, account IDs) come from the org's `CLAUDE.local.md`.
 
 | Operation | Input | Output | Notes |
 |---|---|---|---|

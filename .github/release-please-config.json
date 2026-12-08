@@ -5,6 +5,7 @@
   "include-component-in-tag": false,
   "include-v-in-tag": true,
   "bump-minor-pre-major": true,
+  "pull-request-title-pattern": "chore: release ${version}",
   "changelog-sections": [
     {
       "type": "feat",
@@ -52,9 +53,11 @@
       "hidden": true
     }
   ],
+  "versioning": "prerelease",
+  "prerelease": true,
+  "prerelease-type": "beta",
   "packages": {
     ".": {
-      "package-name": "ai-agents-dev-kit",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         {

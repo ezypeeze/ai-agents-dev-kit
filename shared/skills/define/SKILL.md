@@ -1,6 +1,7 @@
 ---
 name: define
-description: Define stage of a ticket - turn a ticket into a clear problem, scope and acceptance criteria (C1..Cn) the user agrees with. Use when a ticket starts, when the user says "define", "new ticket", "what should this do", or when a ticket has no criteria yet.
+description: Use when a ticket starts or has no acceptance criteria yet, or the user asks to define a ticket, opens a new one, or asks what it must do to count as done (in any language).
+argument-hint: "<ticket>"
 ---
 
 # Define
@@ -15,11 +16,12 @@ The first stage of the org's flow (`stages` in `$DEVKIT_ORG_CONFIG`). Every stag
 ## Work
 
 1. Restate the problem in two or three sentences: who has it, what they see today, what they should see.
-2. Read the code it touches (an Explore subagent when it spans repos) so every question is grounded.
-3. Grill the user, one question at a time, only where the answer changes the outcome; recommended option first, each option with its pros, cons and an example. Decide the details yourself as the expert.
-4. Write the acceptance criteria as C1..Cn: each observable, each with how it will be proved (a command, a screen, a query) and each able to fail.
-5. Note what is out of scope and the open questions.
-6. Write it into the ticket with the org's ticket template and in its `language.tickets` (rules in `dev-kit:tracker`), even when the conversation is in another language.
+2. Read the code it touches (an Explore subagent when it spans repos), and the repo's spec when it keeps one (`docs/functional/`, `docs/technical/`), so every question is grounded.
+3. Check every fact the user or the ticket states (a function that exists, what an API returns, a limit) against the code before using it; a false one is said first, with the file or command that proves it. Keep the problem apart from any solution the ticket or the user prescribes. When that solution is worse than another or wrong, say so with why and a concrete alternative, and recommend the better one; the user chooses.
+4. Grill the user, one question at a time, only where the answer changes the outcome (what only a third party knows, such as a client team, becomes a short questionnaire draft in `language.tickets`: most important first, each question with why it matters, saved in the ticket for the user to send); recommended option first, each option with its pros, cons and an example. Decide the details yourself as the expert.
+5. Write the acceptance criteria as C1..Cn: each observable, each with how it will be proved (a command, a screen, a query) and each able to fail.
+6. Note what is out of scope and the open questions.
+7. Write it into the ticket in durable terms (behaviour and interfaces, no file paths or line numbers: tickets wait and paths age; the plan keeps them), with the org's ticket template and in its `language.tickets` (rules in `dev-kit:tracker`), even when the conversation is in another language.
 
 ## Exit proof
 
@@ -31,7 +33,7 @@ The first stage of the org's flow (`stages` in `$DEVKIT_ORG_CONFIG`). Every stag
 
 ## Where we are
 
-- `dev-kit:tracker` `comment`: what was decided, the criteria, the open questions. Then "what we learned and where it goes" (skill `wiki` for business facts, the repo's `AGENTS.md` for how-to).
+- `dev-kit:tracker` `comment`: what was decided, the criteria, the open questions. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas) (skill `wiki` for business facts, the repo's `AGENTS.md` for how-to).
 
 ## Next
 

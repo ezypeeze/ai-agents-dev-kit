@@ -13,16 +13,21 @@ Scopes: `org` (this folder is an org), `project` (a folder inside the org that g
 
 1. **Discover**, and show the findings as one short table before any question:
    - Repos: folders with `.git` one or two levels down; projects: folders without `.git` that hold repos.
-   - Per repo: host from `git remote -v` (github.com → `github`, bitbucket → `bitbucket`, none → `local`), default branch (`git symbolic-ref refs/remotes/origin/HEAD`), branch names in use (`git branch -r`), merge style (`git log --merges` against squash subjects), stack (`package.json`, `*.csproj`, `app.json`, `pyproject.toml`, `go.mod`), CI (`.github/workflows/`, `bitbucket-pipelines.yml`), a release workflow (a `workflow_dispatch` with a bump input), services from dependencies and config (a Sentry SDK, `wrangler.toml`, Grafana or Prometheus config).
+   - Per repo: host from `git remote -v` (github.com → `github`, bitbucket → `bitbucket`, none → `local`; any other host, such as GitLab or Azure Repos, needs an org adapter, step 4), default branch (`git symbolic-ref refs/remotes/origin/HEAD`), branch names in use (`git branch -r`), merge style (`git log --merges` against squash subjects), stack (`package.json`, `*.csproj`, `app.json`, `pyproject.toml`, `go.mod`), CI (`.github/workflows/`, `bitbucket-pipelines.yml`, `.gitlab-ci.yml`, `azure-pipelines.yml`, `Jenkinsfile`), release and deploy workflows (a `workflow_dispatch` and its inputs), services from dependencies and config (a Sentry SDK, `wrangler.toml`, Grafana or Prometheus config).
+   - Deploy config: repos that only hold what is deployed where (`Chart.yaml`, `values-*.yaml`, `kustomization.yaml`, an Argo CD `Application`, Terraform), one folder or file per environment; they are `deploy.on: pr` targets.
+   - Secrets: where the apps read them (a `.env*` file, a vault or key store named in config or CI, a cloud secret manager) and which CLIs reach them (`az`, `gcloud`, `vault`, `aws`), from config and CI only, never by running them.
    - Tracker hints: ticket keys in branch names and commit subjects (`[A-Z]+-[0-9]+`), tracker links in PR bodies.
+   - Knowledge sources: links to a Confluence space, a Notion workspace or another team wiki in READMEs, docs and PR bodies.
 2. **MCP servers**: for the tracker and each service found, propose the vendor's official MCP server first, with its cost (most are free with an existing account) and the free alternative; look up the server's current URL or package in the vendor's docs now, never from memory. Show the `.mcp.json` entries; after the yes, write them and tell the user to run `/mcp` to authenticate each remote server. A server that needs a token goes in `local_mcp` instead (name, purpose, command, env, secret, how to get it with the least privilege); `install.sh` asks for its value.
 3. **Grill**, one question at a time with AskUserQuestion, recommended option first, each with its pros, cons and an example; skip what the discovery already settled:
    - Does the tracker and the code belong to a client (`client`)?
    - The stages and their order, starting from the template (define, plan, build, review, then `handoff` for a client org, one `environment` stage per environment a change is proved in before production, its id the environment's id (an org may have none, one, or QA, UAT and staging), and `release` when there is a production release, then done); each stage's `status` name, read from the tracker (its lists or statuses), never guessed. A tracker MCP written in this session is not connected until the next one: leave `status` out, list it as open, and say to run `/dev-kit:onboard org --reconfigure` after `/mcp`.
    - Gates: default `ask` for everything except commit and push; `merge` is always ask.
    - Git: base branch, branch pattern (must contain `{ticket}`), merge type.
-   - Environments (how a change reaches each, what to watch and for how long) and release (versioning, bump, trigger).
-   - Where findings outside a ticket go (`ideas`), and any `extra_ask` (for example `Bash(ssh *)` for a server).
+   - Environments (how a change reaches each: `merge`, `release`, a `workflow` with its inputs, a `pr` to a deploy-config repo with the `path` per environment, `manual` or `none`; what to watch and for how long) and release (versioning, bump, trigger and its inputs).
+   - Secrets: confirm the stores found; propose `extra_deny` for the commands that print a secret (for example a vault CLI's read or a key store's `secret show`) and `extra_ask` for the ones that only list, and the CLIs the work needs in `requires.cli`.
+   - Knowledge (G99): the org's folder name in the user's wiki and notes (`wiki_org`; offer the folder that already carries the org's name), and the team's sources to read (`knowledge`), each with a kit or org adapter. An org's own wiki or notes folder is a machine path: `install.sh` asks it (`folders`), never this skill.
+   - Where findings and friction ideas outside a ticket go (`ideas`; in a client org, the local `.claude/ideas.md`), and any `extra_ask` (for example `Bash(ssh *)` for a server).
    - The language of each artifact (`language`: tickets, prs, commits, code_comments, docs), as one question: all English (recommended for code, PRs and commits), tickets in the user's language and the rest English, or per artifact. Read the language the tracker's tickets, the PRs and the commit history already use, and offer that first.
 4. **Write**, one group at a time, each as a diff with a yes:
    - `.claude/org.yaml` from `templates/org/org.yaml`; validate it with `check-jsonschema --schemafile <schema> .claude/org.yaml` and fix until it passes.
@@ -30,6 +35,8 @@ Scopes: `org` (this folder is an org), `project` (a folder inside the org that g
    - `.mcp.json`.
    - `.claude/templates/ticket.md`, `pr.md` and `commit.md` from `templates/org/templates/`, written in each artifact's language (headings included) and fitted to the org: the tracker's fields, how criteria are proved in its stacks, the release and rollback story of its environments. Skip `pr.md` in repos that already carry a PR template; in a client org skip `ticket.md`, since tickets follow the client's format.
    - `CLAUDE.local.md` for what must stay on the machine: tracker site and IDs, accounts, reviewers, URLs, dashboards. It is never versioned.
+   - CLI context the org's work needs (a vault address, a cloud profile or project, a cluster context name): as `env` in `.claude/settings.local.json`, never versioned; never a token.
+   - An adapter the kit lacks (a git host, tracker, observability service or knowledge source): write it in `.claude/adapters/<type>/<name>.md` and `.yaml` following the kit's `docs/contracts/adapter.md`, starting from the closest kit adapter. Offer to contribute it to the kit when it is generic.
    - `.gitignore` from `templates/org/gitignore` plus three lines per project, only if the user keeps the org's config in git (G79).
 5. **Hand back**: list what was written and what is open, then say "Leave with /exit to return to install.sh, which validates the file, asks for tokens and applies it." If this session was not opened by `install.sh`, say to run the install command from the kit's README again.
 
@@ -39,4 +46,4 @@ Write the project folder's `AGENTS.md` from `templates/project/AGENTS.md` (what 
 
 ## repo
 
-Run skill `repo-context` on the repo: `AGENTS.md`, the `CLAUDE.md` shim and `docs/references/`, including "How to prove". In a client org (`client: true`) use its local-only mode. Write only after a yes; never commit.
+Run skill `repo-context` on the repo: `AGENTS.md`, the `CLAUDE.md` shim and `docs/references/`, including "How to prove". After a kit release that changed the docs layout (the session-start line says so), it migrates by moving and renaming files and rewriting links, never rewriting their content, and updates the version line. In a client org (`client: true`) use its local-only mode. Write only after a yes; never commit.
