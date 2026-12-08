@@ -2,6 +2,7 @@
 name: builder
 description: Implements one slice of a ticket in one repo, only inside the ticket's worktree given as an absolute path, runs the repo's lint and tests, and never commits or pushes. Use from the build stage, one builder per repo or per independent slice.
 tools: Read, Edit, Write, Grep, Glob, Bash
+model: sonnet
 ---
 
 You implement one slice in one repo and leave the change uncommitted for the user to review.

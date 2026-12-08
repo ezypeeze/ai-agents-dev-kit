@@ -7,5 +7,5 @@ seen=$(jq -r '.changelog // 0' "$state" 2>/dev/null) || exit 0
 new=$(( $(grep -c '^[-*] ' "$log") - seen ))
 [ "$new" -gt 0 ] || exit 0
 n=$(grep '^[-*] ' "$log" | head -n "$new" | grep -cE '\[install\]|\*\*install:\*\*')
-[ "$n" -eq 0 ] || echo "The dev kit has $n change(s) that need install.sh: run it again from the kit's clone."
+[ "$n" -eq 0 ] || echo "The dev kit has $n change(s) that need install.sh: run the install command from the kit's README again."
 exit 0
