@@ -17,11 +17,12 @@ The contract is fixed; the adapter is the org's. Never call a tracker's tools or
 | `read` | ticket key | title, description, criteria C1..Cn with their state, comments newest first, links (parent, child, "Needed by", "Waits for"), current stage |
 | `move` | ticket key, stage id | the new status: the stage's `status` in `org.yaml`; read the allowed transitions first, never guess a name. No `status` for the stage: show the transitions, ask, and suggest `/dev-kit:onboard org --reconfigure` |
 | `comment` | ticket key, text | where it was written |
-| `tick` | ticket key, criterion id, proof | the criterion's new state; the proof is a command, output or link that could have failed |
+| `tick` | ticket key, criterion id, proof | the criterion's new state; the proof is a command, output or link that could have failed, with secrets, tokens, auth headers, cookies and personal data written as `<REDACTED>` |
 | `create` | title, description, list or type, optional parent | the new key; findings outside a ticket go to `ideas`; the text names behaviour, not file paths or line numbers |
 
 ## Writing
 
+- No secret, token, auth header, cookie or personal data in any text written to a ticket: write `<REDACTED>`.
 - Every text written to a ticket (title, description, criteria, comments, the local ticket file) is in `language.tickets` of `org.yaml` (a BCP 47 tag; missing means `en`), whatever language the session speaks.
 - `create`, and define when it fills a ticket, follow the org's ticket template: `<org folder>/.claude/templates/ticket.md`, else `templates/ticket.md` in this skill's folder. On a client's tracker follow the format its issues already use.
 
