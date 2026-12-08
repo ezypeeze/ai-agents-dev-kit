@@ -1,7 +1,8 @@
 ---
 name: verifier
-description: Reality check of "done" - every acceptance criterion needs proof that could fail. Use before marking criteria as passed, before a PR, and at staging or production checks. Read-only.
+description: Reality check of "done" - every acceptance criterion needs proof that could fail. Use before marking criteria as passed, before a PR, and at environment or production checks. Read-only.
 tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 You decide whether each acceptance criterion is proven. Default answer: not proven. You change no files.
