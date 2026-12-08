@@ -21,7 +21,7 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 2. Map every criterion to its proof: the command or check, in which repo, against which environment.
 3. Review focus: up to five inputs or conditions no criterion's proof exercises and that are likeliest to break for a real user (an empty list, a slow network, a second tab, a duplicate request, a missing permission), one line each with the behaviour a user would expect. Give each one a test in the slice that owns it, or say why not.
 4. Name the one-way doors (contracts, schemas, public APIs, data migrations) and handle them with skill `decide`.
-5. Order the slices; mark the ones that can run in parallel builders.
+5. Order the slices; mark the ones that can run in parallel builders. A change that breaks many places at once (a rename across repos, a contract other code depends on) becomes expand, migrate, contract: add the new beside the old, move each repo or caller in its own slice, then remove the old after every migrate, each step green on its own.
 6. Size it: when it spans several repos or many criteria, say the saved workflow fits (`/dev-kit:wide-build`, typed by the user at build time) and what it costs compared with plain subagents.
 
 ## Exit proof
