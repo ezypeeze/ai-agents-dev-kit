@@ -2,6 +2,8 @@
 
 Run by hand before pushing a change to a skill; they spend plan usage (each case runs 3 times plus a no-plugin baseline), so CI never runs them. Each case builds a fake org in its workspace from `fixtures/orgs/<name>/manifest.yaml` with `fixtures/scaffold.sh`, which needs `--scaffold`: repos with their files, commits and tags, worktrees under `worktrees/<ticket>/<repo>`, the org's tickets in `.tickets/`, and, for every case but the two first-time onboards, `.claude/org.yaml` from `expected.org.yaml`. The eval run passes no `DEVKIT_*` variables, so prompts name the worktrees folder, and the services an offline run lacks (gh, bkt, Trello, Jira, Sentry) are described in the prompt as what they would answer.
 
+On a busy machine `claude plugin eval` may refuse with "examining the PATH directories took longer than 5s": run it with a short `PATH` that still holds `claude`, `node` and `git`, or the cases fail for a missing tool rather than for the skill.
+
 Run them on a copy with the links resolved, as the marketplace cache holds the plugin (G90): the run only lets the agent read inside the plugin's own folder, and `skills` and `agents` are links out of it.
 
 ```

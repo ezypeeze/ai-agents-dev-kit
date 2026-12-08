@@ -14,11 +14,12 @@ Follows the six parts of every stage. The user reviews before anything is commit
 
 ## Work
 
-1. Find every review comment: `rg -n 'DF:' <worktree>` in each worktree. Resolve each one (change the code, or answer the user when it is a question), then delete the comment. Re-run lint and tests and any criterion the change touches.
-2. Commit per logical change, by the commit rules of `dev-kit:git-host` (the org's language and template, the repo's history style first); only when the `commit` gate allows and the repo has a `user.email`.
-3. `dev-kit:git-host` `open-pr` (it pushes the branch). Title and body follow the PR rules of `dev-kit:git-host` (language, template); the body lists the criteria and their proof.
-4. `dev-kit:git-host` `status` until CI finishes. On GitHub, suggest the user types `/steward` to handle CI, conflicts and comments; it never merges.
-5. When the PR is the org's own (not a client's), ask the user to merge: `dev-kit:git-host` `merge`, behind the `merge` gate.
+1. Show the user the rulings in `$DEVKIT_WORKTREES/<ticket>/progress.md` first, when it exists: decisions taken while building that the user can still undo.
+2. Find every review comment: `rg -n 'DF:' <worktree>` in each worktree. Resolve each one (change the code, or answer the user when it is a question), then delete the comment. Re-run lint and tests and any criterion the change touches.
+3. Commit per logical change, by the commit rules of `dev-kit:git-host` (the org's language and template, the repo's history style first); only when the `commit` gate allows and the repo has a `user.email`.
+4. `dev-kit:git-host` `open-pr` (it pushes the branch). Title and body follow the PR rules of `dev-kit:git-host` (language, template); the body lists the criteria and their proof.
+5. `dev-kit:git-host` `status` until CI finishes. On GitHub, suggest the user types `/steward` to handle CI, conflicts and comments; it never merges.
+6. When the PR is the org's own (not a client's), ask the user to merge: `dev-kit:git-host` `merge`, behind the `merge` gate.
 
 ## Exit proof
 
