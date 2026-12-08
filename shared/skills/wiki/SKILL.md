@@ -12,7 +12,10 @@ Two stores, each optional (the variable is empty when the user has none):
 | `$DEVKIT_WIKI` | Confirmed knowledge about a business or a client: domain, glossary, decisions and why, people's roles, systems. `$DEVKIT_WIKI_ORG` names the org's folder in it. | The user, agents, and possibly external assistants. |
 | `$DEVKIT_NOTES` | Everything else the user says: ideas, drafts, things to confirm, people by name, a watch list. | The user and agents only. |
 
-An org may set its own `wiki` or `notes` folder in `org.yaml`; the installer then sets the variable in that org's settings, so the variables above always name the right folder (G99). Where a folder lives (local, synced, shared) is the user's choice and responsibility: never question it, only keep the rules below.
+An org may have its own wiki or notes folder, a machine path the installer asks (`install.sh`, then `folders`) and sets in that org's settings, so the variables above always name the right folder (G99, G100). Where a folder lives (local, synced, shared) is the user's choice and responsibility: never question it, only keep the rules below.
+
+- **No wiki or notes set** (the variable is empty) and the user wants one: say it is set by running the install command from the kit's README again and choosing `folders`; until then, keep what must not be lost in the session's answer.
+- **No `$DEVKIT_WIKI_ORG` in an org session**: never write at the wiki's root. Offer the folder that carries the org's name, or a new one, and say `/dev-kit:onboard org --reconfigure` records it as `wiki_org`.
 
 How to build, run, test and prove a repo is never here: it lives in the repo's `AGENTS.md` and `docs/references/`. How the kit or an org works goes through skill `save-lesson`.
 

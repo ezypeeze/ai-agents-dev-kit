@@ -29,7 +29,7 @@ DEVKIT_REPO=$OWNER/ai-agents-dev-kit bash -c "$(curl -fsSL https://raw.githubuse
 5. asks in the terminal, with hidden input, for any token a local MCP server needs;
 6. applies everything.
 
-Run it again at any time. It only applies what is missing, and `--check` reports what would change. `--uninstall` removes everything it created and restores the files it replaced.
+Run it again at any time. It only applies what is missing, and `--check` reports what would change. Run again, it asks what to do: add an org (folders already onboarded from a session come first) or a project, reconfigure or remove an org, or change folders (the shared wiki and notes, and an org's worktrees and own wiki or notes). Removing an org undoes what the kit applied there and keeps the org's own files; an org whose folder moved or vanished is asked about, never dropped silently. A new repo needs nothing from the installer: its first session says to run `/dev-kit:onboard repo`. `--uninstall` removes everything it created and restores the files it replaced.
 
 ## Updates
 
@@ -49,7 +49,7 @@ Agents search two folders of markdown before they plan or decide, and save there
 | Read by | You, agents, and possibly external assistants (a synced or shared folder) | You and agents only |
 | Never holds | Secrets, personal data, security flaws, values that change | Secrets |
 
-Any folder works: a plain folder, an Obsidian vault, a synced drive. When it is a git repo, agents commit what they save and never push without your OK. Each org has its folder inside both, named by `wiki_org` in its `org.yaml`. An org can instead have its own `wiki` or `notes` folder, which wins in that org's sessions. Where each folder lives is your choice and your responsibility: the kit only points to it.
+Any folder works: a plain folder, an Obsidian vault, a synced drive. When it is a git repo, agents commit what they save and never push without your OK. Each org has its folder inside both, named by `wiki_org` in its `org.yaml`. An org can instead have its own wiki or notes folder, which wins in that org's sessions. Where each folder lives is your choice and your responsibility: the kit only points to it. To add, change or drop a folder later, run the installer again and choose `folders`.
 
 **Team sources.** A team's own wiki (Confluence, Notion) is read, never written: list it under `knowledge` in `org.yaml`. Agents search it, and a link or a page id in a note opens through the source that reads it. Another tool is one more adapter (see Extend).
 
