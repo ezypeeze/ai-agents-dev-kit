@@ -1,0 +1,31 @@
+# Releases (G92): release-please keeps one release PR open from the conventional commits on main, with the
+# next version in every plugin.json and the marketplace, and CHANGELOG.md. Merging it tags vX.Y.Z and
+# publishes the GitHub release; users on auto-update get the new version at their next session.
+name: release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          config-file: .github/release-please-config.json
+          manifest-file: .github/.release-please-manifest.json
+      - name: Run the checks on the release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: release-please--branches--main
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/branches/$BRANCH" --silent 2>/dev/null; then
+            gh workflow run pr-checker.yml --ref "$BRANCH" -R "$GITHUB_REPOSITORY"
+          fi

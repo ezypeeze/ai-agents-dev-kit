@@ -20,6 +20,7 @@ CHANGES=0 ORG="" NEW_ORGS=()
 die() { echo "install.sh: $*" >&2; exit 1; }
 say() { echo "  $*" >&2; }
 case $MODE in --apply | --check | --uninstall) ;; *) die "unknown option $MODE (see the top of this file)" ;; esac
+clone() { jq -r --arg n "$NAME" '.[$n].installLocation // empty' "${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$CONF/plugins}/known_marketplaces.json" 2>/dev/null; }
 prompt() { # question, default: one line from the user, or the default when there is no input
   local a; printf '%s [%s] ' "$1" "$2" >&2; read -r a || a=""; echo "${a:-$2}"; }
 
@@ -39,6 +40,12 @@ tools() {
 }
 tools jq yq git || die "jq, yq and git are needed to go on"
 tools claude gitleaks check-jsonschema || true
+# One command from a download (G92): add the marketplace and run the copy Claude Code keeps updated.
+if [ ! -f "$SCHEMA" ]; then
+  command -v claude >/dev/null || die "install Claude Code first: https://code.claude.com/docs"
+  claude plugin marketplace add "${DEVKIT_REPO:-OWNER/$NAME}" >&2 || die "could not add the marketplace"
+  exec bash "$(clone)/install.sh" "$@"
+fi
 mkdir -p "$SDIR"
 [ -f "$STATE" ] || echo '{"orgs":{},"managed":[],"backups":{}}' > "$STATE"
 
@@ -151,7 +158,7 @@ desired() {
   [ "$MODE" = --uninstall ] && return 0
   local us=$CONF/settings.json root=$KIT kind r o f y sl d ign
   # Links point into the marketplace clone Claude Code keeps updated, once it exists (G52).
-  [ -d "$CONF/plugins/marketplaces/$NAME/.claude-plugin" ] && root=$CONF/plugins/marketplaces/$NAME
+  r=$(clone); [ -d "$r/.claude-plugin" ] && root=$r
   [ -n "$(st .wiki)" ] && V "$us" '["env","DEVKIT_WIKI"]' "$(str "$(st .wiki)")"
   [ -n "$(st .notes)" ] && V "$us" '["env","DEVKIT_NOTES"]' "$(str "$(st .notes)")"
   V "$us" "[\"extraKnownMarketplaces\",\"$NAME\"]" "$SRC"
@@ -307,9 +314,9 @@ while IFS= read -r i <&3; do
 done 3< "$DES"
 
 # What changed in the kit since this machine last applied it (G66).
-total=$(grep -c '^- ' "$KIT/CHANGELOG.md" || true); seen=$(st .changelog); seen=${seen:-0}
+total=$(grep -c '^[-*] ' "$KIT/CHANGELOG.md" || true); seen=$(st .changelog); seen=${seen:-0}
 if [ "$total" -gt "$seen" ] && [ "$MODE" != --uninstall ]; then
-  echo "Changes since the last install:" >&2; grep '^- ' "$KIT/CHANGELOG.md" | head -n $((total - seen)) | sed 's/^/  /' >&2
+  echo "Changes since the last install:" >&2; grep '^[-*] ' "$KIT/CHANGELOG.md" | head -n $((total - seen)) | sed 's/^/  /' >&2
   [ "$MODE" = --check ] && CHANGES=$((CHANGES + 1))
 fi
 

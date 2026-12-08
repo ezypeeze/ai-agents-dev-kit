@@ -1,8 +1,8 @@
 # Changelog
 
-Newest first, one line per change the user would notice. `[install]` marks a change that needs `install.sh` to run again (G66).
+Newest first. From 0.1.0 on, release-please writes each release from the conventional commits; an entry marked `install` (or `[install]` below) needs `install.sh` to run again (G66, G92).
 
-## 2026-12-07
+## 0.1.0 (2026-12-07)
 
 - Per-artifact languages in `org.yaml` (`language`: tickets, PRs, commits, code comments, docs) and ticket, PR and commit templates that onboard writes into the org's `.claude/templates/`; run `/dev-kit:onboard org --reconfigure` to add them to an existing org.
 - [install] Herdr (optional): a `Dev kit` layout whose sidebar has one row per org, the shown org's spaces with their agents, and the other orgs' agents at the bottom; tabs keep Herdr's own names and icons.
