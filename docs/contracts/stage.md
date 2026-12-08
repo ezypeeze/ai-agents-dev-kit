@@ -10,5 +10,5 @@ Every stage skill has these six parts, in this order:
 | Work | The stage's own recipe. Every action with a gate in `org.yaml` follows it. |
 | Exit proof | What shows the stage is done: a command, an output or a link that could have failed. |
 | Gate | Applies `exit`: on `go` it moves the ticket (`move`) and reports; on `ask` it stops for the user's yes. |
-| Where we are | A note through `dev-kit:tracker` `comment` (in client mode, the local `.tickets/<KEY>.md`, G42), plus "what we learned and where it goes" (G11). |
+| Where we are | A note through `dev-kit:tracker` `comment` (in client mode, the local `.tickets/<KEY>.md`, G42), plus "what we learned and where it goes" (G11), and a friction idea when something outside the change blocked or slowed the stage (`dev-kit:tracker`, Friction ideas). |
 | Next | Proposes the next stage from the `stages` list, with the command to run it. |

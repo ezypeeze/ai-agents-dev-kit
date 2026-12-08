@@ -27,7 +27,7 @@ Follows the six parts of every stage. Only for orgs with `client: true`: the tra
 
 ## Where we are
 
-- The local ticket file (`<org folder>/.tickets/<KEY>.md`): what was handed over and when. Then "what we learned and where it goes".
+- The local ticket file (`<org folder>/.tickets/<KEY>.md`): what was handed over and when. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
 
 ## Next
 

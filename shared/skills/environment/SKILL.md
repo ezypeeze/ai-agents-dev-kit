@@ -28,7 +28,7 @@ Follows the six parts of every stage. One skill for every environment a change i
 
 ## Where we are
 
-- `dev-kit:tracker` `comment`, naming the environment: deploy run, criteria proved there, health summary. Then "what we learned and where it goes".
+- `dev-kit:tracker` `comment`, naming the environment: deploy run, criteria proved there, health summary. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
 
 ## Next
 

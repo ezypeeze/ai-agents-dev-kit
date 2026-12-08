@@ -39,7 +39,7 @@ Wide tickets (the plan spans several repos or many criteria): when the user type
 
 ## Where we are
 
-- `dev-kit:tracker` `tick` each criterion with its proof, then `comment`: what changed per repo, what was verified, the ledger's rulings, what is left. Then "what we learned and where it goes".
+- `dev-kit:tracker` `tick` each criterion with its proof, then `comment`: what changed per repo, what was verified, the ledger's rulings, what is left. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
 
 ## Next
 

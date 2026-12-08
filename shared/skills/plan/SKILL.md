@@ -31,7 +31,7 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 
 ## Where we are
 
-- `dev-kit:tracker` `comment`: the plan in short (slices, proofs, decisions). Then "what we learned and where it goes".
+- `dev-kit:tracker` `comment`: the plan in short (slices, proofs, decisions). Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
 
 ## Next
 

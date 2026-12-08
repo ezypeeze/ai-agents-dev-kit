@@ -33,6 +33,14 @@ When `client: true` the tracker belongs to the client (G42):
 - `comment` and `tick` go to the local ticket file `<org folder>/.tickets/<KEY>.md` (format in `adapters/local.md`), never to the client's tracker.
 - `move`, `create`, and a comment the user explicitly asks for, write to the client's tracker only after showing the user the exact text and getting a yes.
 
+## Friction ideas
+
+What made a stage slow or unprovable, said once so the flow gets better in any org (B18). Only from evidence in this ticket: a command that failed for a reason outside the change, a step left unproven, a workaround. Never a guess, never style.
+
+- One line: `- [proposed] Friction: <what blocked> — <the smallest fix> — <what it unblocks> (<ticket>, <date>)`.
+- Where: `ideas` from `org.yaml` (a list or board in an own org, through `create`); in client mode, or with no `ideas`, the local file `<org folder>/.claude/ideas.md`. A client's ideas are proposals the user takes to the team, never our PRs.
+- Before adding, read the list: skip what is already there; never repeat a `[declined]` one unless its cause changed, and then say what changed. The user changes the state (`[accepted]`, `[declined]`); nothing reminds them.
+
 ## Gates
 
 Writes follow the `tracker_write` gate of `org.yaml`; when it is `ask`, the adapter's write tools are ask rules (G73), so the permission prompt is the confirmation. Never paste a token or key into a command.

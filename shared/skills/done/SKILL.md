@@ -14,7 +14,7 @@ Follows the six parts of every stage.
 ## Work
 
 1. For each repo: if `git -C <worktree> status --porcelain` is empty, `git -C <base checkout> worktree remove <worktree>` and delete the merged local branch; if not empty, stop and show the user what is left.
-2. Remove the ticket's folder under `$DEVKIT_WORKTREES` once empty.
+2. Remove the ticket's folder under `$DEVKIT_WORKTREES` once its worktrees are gone, with the build ledger and diff files in it (their rulings are already in the tracker note).
 3. Collect what the ticket taught (decisions, pitfalls, how-to) and file each in its one owner: skill `wiki` for business facts, the repo's `AGENTS.md` or `docs/references/` for how to build and prove, skill `save-lesson` for how the kit or the org works.
 
 ## Exit proof
@@ -27,7 +27,7 @@ Follows the six parts of every stage.
 
 ## Where we are
 
-- `dev-kit:tracker` `move` to the done status and `comment` a closing note: what shipped, where the learnings went.
+- `dev-kit:tracker` `move` to the done status and `comment` a closing note: what shipped, where the learnings went. Tell the user once how many friction ideas this ticket added and where; no question, no reminder.
 
 ## Next
 

@@ -31,7 +31,7 @@ Follows the six parts of every stage. The user reviews before anything is commit
 
 ## Where we are
 
-- `dev-kit:tracker` `comment`: the PR link, the review comments resolved, CI state. Then "what we learned and where it goes".
+- `dev-kit:tracker` `comment`: the PR link, the review comments resolved, CI state. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
 
 ## Next
 
