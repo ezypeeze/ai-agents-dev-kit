@@ -19,7 +19,7 @@ ai-agents-dev-kit/                    generic only: no org data, names or machin
   shared/                             provider-neutral (G58)
     global/AGENTS.md                  -> ~/.claude/CLAUDE.md (under 80 lines, G48, G59)
     schema/org.schema.json            strict, schema: 1, x- extras (G81)
-    skills/<stage>/SKILL.md           define, plan, build, review, handoff, staging, release, done (G75)
+    skills/<stage>/SKILL.md           define, plan, build, review, handoff, environment, release, done (G75, G94)
     skills/tracker|git-host|observe/  contract + adapters/<name>.md and <name>.yaml (G73, G74)
     skills/onboard/                   org, project, repo scopes (G70, G77)
     skills/<other>/                   brainstorm, wiki, tidy, comments, decide, dependencies, design-fixes,

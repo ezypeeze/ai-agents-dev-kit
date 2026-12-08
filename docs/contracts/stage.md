@@ -1,6 +1,6 @@
 # Stage contract (G75)
 
-A stage is one entry in the `stages` list of `org.yaml`: `{ id, skill, status, exit }`. `skill` runs it, `status` is the tracker's list or status name for it, and `exit` is the gate to move to the next stage (`go` or `ask`). `dev-kit` ships `define`, `plan`, `build`, `review`, `handoff`, `staging`, `release` and `done`; an org's own stage is a skill in the org folder's `.claude/skills/` that follows this contract.
+A stage is one entry in the `stages` list of `org.yaml`: `{ id, skill, status, exit }`. `skill` runs it, `status` is the tracker's list or status name for it, and `exit` is the gate to move to the next stage (`go` or `ask`). `dev-kit` ships `define`, `plan`, `build`, `review`, `handoff`, `environment` (once per test environment, its stage id the environment's id, G94), `release` and `done`; an org's own stage is a skill in the org folder's `.claude/skills/` that follows this contract.
 
 Every stage skill has these six parts, in this order:
 

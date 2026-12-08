@@ -34,4 +34,4 @@ Follows the six parts of every stage. The user reviews before anything is commit
 
 ## Next
 
-- Client orgs: `/dev-kit:handoff`. Orgs with environments: `/dev-kit:staging`. Otherwise `/dev-kit:done`.
+- Client orgs: `/dev-kit:handoff`. Otherwise the next stage in `stages`, such as `/dev-kit:environment <ticket> <id>` for the first test environment or `/dev-kit:release`. Otherwise `/dev-kit:done`.
