@@ -1,6 +1,7 @@
 ---
 name: define
 description: Use when a ticket starts or has no acceptance criteria yet, or the user asks to define a ticket, opens a new one, or asks what it must do to count as done (in any language).
+argument-hint: "<ticket>"
 ---
 
 # Define

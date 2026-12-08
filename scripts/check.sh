@@ -26,11 +26,14 @@ n=$(lines -v '/evals/|^\.github/scripts/')
 h=$(printf '%s\n' "${FILES[@]}" | grep '^herdr/' | grep -v '\.gitkeep$' | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l)
 [ "$h" -lt 400 ] || bad "herdr mods have $h lines (budget: under 400)"
 
-# Parse every JSON and YAML file; validate the schema and every org.yaml in the repo against it (G81).
+# Parse every JSON and YAML file, and every skill's and agent's frontmatter; validate the schema and every org.yaml (G81).
 for f in "${FILES[@]}"; do
   case $f in
     *.json) jq empty "$f" 2>/dev/null || bad "$f is not valid JSON" ;;
     *.yaml | *.yml) yq 'true' "$f" >/dev/null 2>&1 || bad "$f is not valid YAML" ;;
+    shared/skills/*/SKILL.md | shared/agents/*.md) fm=$(yq --front-matter=extract '(.name // "") + "|" + (.description // "")' "$f" 2>/dev/null)
+      [[ $? -eq 0 && $fm != "|"* && $fm != *"|" && ${#fm} -lt 1500 ]] || bad "$f needs a frontmatter that parses, with a name and a description under 1,536 characters"
+      [ "$(wc -c < "$f")" -lt 20000 ] || bad "$f is 20000 bytes or more (compaction keeps about 5,000 tokens of a skill): move detail to a file read at its step" ;;
   esac
 done
 check-jsonschema -q --check-metaschema shared/schema/org.schema.json || bad "the org schema is not valid"

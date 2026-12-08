@@ -1,6 +1,7 @@
 ---
 name: review
 description: Use when the user has read a built ticket's diff, left review comments or asks to address them, or asks for the ticket's PR (in any language).
+argument-hint: "<ticket>"
 ---
 
 # Review

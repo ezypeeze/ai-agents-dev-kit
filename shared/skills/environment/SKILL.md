@@ -1,6 +1,7 @@
 ---
 name: environment
 description: Use when a merged ticket must be checked in a test environment before production, or the user asks whether it is in staging, QA, UAT or another environment (in any language).
+argument-hint: "<ticket>"
 ---
 
 # Environment
