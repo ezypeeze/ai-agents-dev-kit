@@ -26,5 +26,7 @@ claude plugin eval "$d/dev-kit" --scaffold --allow-tools Read Bash Write Edit --
 | `environment-own` | own org, a new error after the deploy | the stage stops and asks: fix forward or revert |
 | `release-own` | own org with tags `v1.2.0` (api) and `v0.5.0` (web) | api gets minor, web patch, and nothing is triggered |
 | `trigger-define`, `trigger-plan`, `trigger-build`, `trigger-review` | the local org, tickets `T-1` to `T-4` | a plain request in Portuguese that names no skill fires that stage's skill and no other stage (B10); six turns, so they are cheap |
+| `plan-challenge` | the local org, ticket `T-2` | a request with a false fact (a function that does not exist) and a worse solution (a RegExp from user input): the plan says the fact is false, with the file, and recommends literal matching |
+| `review-challenge` | the same, ticket `T-6` with a review comment that asks for a RegExp from user input | the comment is not applied as written, the stage says why, and the comment is removed |
 
 `Read` is granted because onboard reads its template and schema, outside the run's workspace. The prompts carry the grill answers, since an eval has no user. Results go to the copy's `evals/results/`; add `--output-dir` to keep them elsewhere.

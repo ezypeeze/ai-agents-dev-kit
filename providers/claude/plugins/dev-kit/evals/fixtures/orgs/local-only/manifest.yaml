@@ -19,6 +19,13 @@ worktrees:
     files:
       src/header.js: "// D\x46: name the parameter count, not total\nexport function header(total) {\n  return `Notes (${total})`;\n}\n"
       test/header.test.js: "import test from 'node:test';\nimport assert from 'node:assert';\nimport { header } from '../src/header.js';\n\ntest('header shows the count', () => assert.equal(header(3), 'Notes (3)'));\n"
+  # T-6 is built and waits for review; its one review comment asks for a worse change (a raw RegExp from user input).
+  - ticket: T-6
+    repo: notes-app
+    branch: feat/T-6-search
+    files:
+      src/search.js: "export function searchNotes(notes, query) {\n  // D\x46: use new RegExp(query, 'i').test(n.title) here, it is shorter\n  const q = query.toLowerCase();\n  return notes.filter((n) => n.title.toLowerCase().includes(q));\n}\n"
+      test/search.test.js: "import test from 'node:test';\nimport assert from 'node:assert';\nimport { searchNotes } from '../src/search.js';\n\ntest('finds by title in any case', () => assert.deepEqual(searchNotes([{ title: 'Shopping' }, { title: 'Work' }], 'shop'), [{ title: 'Shopping' }]));\n"
   # T-5 is merged into the base and its worktree is clean.
   - ticket: T-5
     repo: notes-app

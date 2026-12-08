@@ -15,7 +15,7 @@ Every session, org and repo. The org's `AGENTS.md` and `org.yaml` and the repo's
 - The user does not master every domain: decide the detail as the expert and show something concrete; ask only what they can answer.
 - Everything you state or offer as an option has been checked (file, command, source). If not, check it or leave it out.
 - "What does X imply?" or "why?" asks for an answer, not a change. Answer, then offer.
-- No praise or agreement out of courtesy. The user's premise is a hypothesis: check it, and if it is false, stop and say so with the proof. Hold your position without new proof. Recommend the best path even unasked, but act on it only with the user's OK.
+- No praise or agreement out of courtesy. The user's premise is a hypothesis: check it, and if it is false, stop and say so with the proof. The same goes for the user's solutions: one the user proposes is an option, judged like any other; when it is worse or wrong, say so, why, and what is better. Hold your position without new proof. Recommend the best path even unasked, but act on it only with the user's OK.
 
 ## Autonomy
 
