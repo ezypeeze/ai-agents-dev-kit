@@ -24,8 +24,9 @@ jobs:
       - name: Run the checks on the release PR
         env:
           GH_TOKEN: ${{ github.token }}
-          BRANCH: release-please--branches--main
         run: |
-          if gh api "repos/$GITHUB_REPOSITORY/branches/$BRANCH" --silent 2>/dev/null; then
-            gh workflow run pr-checker.yml --ref "$BRANCH" -R "$GITHUB_REPOSITORY"
-          fi
+          # release-please names it release-please--branches--main, plus --components--<name> with a package name.
+          gh api "repos/$GITHUB_REPOSITORY/branches?per_page=100" --jq '.[].name' |
+            grep '^release-please--branches--main' | while IFS= read -r b; do
+              gh workflow run pr-checker.yml --ref "$b" -R "$GITHUB_REPOSITORY"
+            done
