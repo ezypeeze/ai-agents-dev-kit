@@ -24,7 +24,7 @@ DEVKIT_REPO=$OWNER/ai-agents-dev-kit bash -c "$(curl -fsSL https://raw.githubuse
 
 1. checks your tools;
 2. enables the `dev-kit` plugin and links the global rules;
-3. asks which folders are your orgs;
+3. asks for your wiki and notes folders (both optional, see below) and which folders are your orgs;
 4. opens Claude in each org folder on `/dev-kit:onboard org`;
 5. asks in the terminal, with hidden input, for any token a local MCP server needs;
 6. applies everything.
@@ -39,12 +39,26 @@ Releases follow [semver](https://semver.org) and are listed in [CHANGELOG.md](CH
 
 Start a session in an org folder and name a stage: `/dev-kit:define DOM-12`, `/dev-kit:build DOM-12`, and so on. Each stage ends by proposing the next one. `/dev-kit:wide-build` runs a ticket that spans several repos as a workflow. It costs more tokens, so only you start it.
 
+## Wiki and notes
+
+Agents search two folders of markdown before they plan or decide, and save there what is worth reusing (skill `wiki`). Both are optional; the installer asks for them.
+
+| | Wiki (`DEVKIT_WIKI`) | Notes (`DEVKIT_NOTES`) |
+|---|---|---|
+| Holds | Confirmed knowledge about a business or a client: domain, glossary, decisions and why, systems | Everything else: ideas, drafts, things to confirm, people by name |
+| Read by | You, agents, and possibly external assistants (a synced or shared folder) | You and agents only |
+| Never holds | Secrets, personal data, security flaws, values that change | Secrets |
+
+Any folder works: a plain folder, an Obsidian vault, a synced drive. When it is a git repo, agents commit what they save and never push without your OK. Each org has its folder inside both, named by `wiki_org` in its `org.yaml`. An org can instead have its own `wiki` or `notes` folder, which wins in that org's sessions. A client org keeps its wiki on your machine, since client data never goes where external assistants read it.
+
+**Team sources.** A team's own wiki (Confluence, Notion) is read, never written: list it under `knowledge` in `org.yaml`. Agents search it, and a link or a page id in a note opens through the source that reads it. Another tool is one more adapter (see Extend).
+
 ## Extend
 
 The kit should fit an org that works differently, through data and adapters, without code changes:
 
 - **Flow and gates:** the stages, their order, each gate (`go` or `ask`) and the languages are in the org's `.claude/org.yaml`. The schema is `shared/schema/org.schema.json`. Keys starting with `x-` are yours.
-- **A tool the kit lacks** (another git host, tracker or observability service): add an adapter in `<org folder>/.claude/adapters/<type>/`, as described in [`docs/contracts/adapter.md`](docs/contracts/adapter.md). Onboard writes one when it finds such a tool.
+- **A tool the kit lacks** (another git host, tracker, observability service or knowledge source): add an adapter in `<org folder>/.claude/adapters/<type>/`, as described in [`docs/contracts/adapter.md`](docs/contracts/adapter.md). Onboard writes one when it finds such a tool.
 - **Deploys:** a merge, a release, a CI workflow you dispatch with inputs, a PR to a GitOps deploy repo, or a manual step, set per environment in `environments`.
 - **Secrets:** add `extra_deny` rules for the commands that print secrets, and `requires.cli` for the CLIs your work needs. Machine-only values (URLs, IDs, a vault address) go in the org's `CLAUDE.local.md` or `.claude/settings.local.json`, which are never versioned.
 - **Your own stage or skill:** put it in `<org folder>/.claude/skills/`, and name it in `stages` (the contract is in `docs/contracts/stage.md`).
