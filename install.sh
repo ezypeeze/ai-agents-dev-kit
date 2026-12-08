@@ -61,6 +61,7 @@ str() { jq -n --arg v "$1" '$v'; }
 answer() { # jq path in the state, question, default: asks once, then never again
   local ans
   [ "$(jq --argjson p "$1" 'getpath($p) != null' "$STATE")" = true ] && return 0
+  [ -t 0 ] || [ -n "$3" ] || return 0 # with no terminal, an empty answer would be kept as the user's
   if [ "$MODE" = --check ]; then say "would ask: $2"; CHANGES=$((CHANGES + 1)); return 0; fi
   ans=$(prompt "$2" "$3"); ans=${ans/#\~/$HOME}
   st_set --argjson p "$1" --arg v "$ans" 'setpath($p; $v)'
@@ -72,10 +73,10 @@ valid() { # Is this org.yaml valid against the schema, with adapters the kit has
   [ -f "$KIT/shared/skills/git-host/adapters/$(yq .git.adapter "$y").yaml" ] &&
     [ -f "$KIT/shared/skills/tracker/adapters/$(yq .tracker.adapter "$y").yaml" ]
 }
-candidates() { # Folders that hold two or more git repos: likely org folders.
-  find "$HOME" -maxdepth 4 \( -name Library -o -name node_modules -o \( -name '.?*' ! -name .git \) \) -prune \
-    -o -type d -name .git -print 2>/dev/null | sed 's|/[^/]*/\.git$||' | sort | uniq -c |
-    awk '$1 >= 2 { sub(/^ *[0-9]+ /, ""); print }' | grep -vxF "$(jq -r '.orgs[].folder' "$STATE")" || true
+candidates() { # Folders with two or more git repos one or two levels down (an org's repos, or its projects').
+  find "$HOME" -maxdepth 7 \( -name Library -o -name node_modules -o \( -name '.?*' ! -name .git \) \) -prune \
+    -o -type d -name .git -print 2>/dev/null | sed 's|/[^/]*/\.git$||' | awk '{ print; sub(/\/[^\/]*$/, ""); print }' |
+    sort | uniq -c | awk '$1 >= 2 { sub(/^ *[0-9]+ /, ""); print }' | grep "^$HOME/" | grep -vxF -e "$(jq -r '.orgs[].folder' "$STATE")" || true
 }
 onboard() { # Opens Claude in the org folder on the onboard skill; the user leaves with /exit (G78).
   command -v claude >/dev/null && [ -t 0 ] || { say "$1: open Claude in $2 and run /dev-kit:onboard $3"; return 0; }
@@ -314,8 +315,8 @@ while IFS= read -r i <&3; do
 done 3< "$DES"
 
 # What changed in the kit since this machine last applied it (G66).
-total=$(grep -c '^[-*] ' "$KIT/CHANGELOG.md" || true); seen=$(st .changelog); seen=${seen:-0}
-if [ "$total" -gt "$seen" ] && [ "$MODE" != --uninstall ]; then
+total=$(grep -c '^[-*] ' "$KIT/CHANGELOG.md" || true); seen=$(st .changelog) # empty on a first install
+if [ -n "$seen" ] && [ "$total" -gt "$seen" ] && [ "$MODE" != --uninstall ]; then
   echo "Changes since the last install:" >&2; grep '^[-*] ' "$KIT/CHANGELOG.md" | head -n $((total - seen)) | sed 's/^/  /' >&2
   [ "$MODE" = --check ] && CHANGES=$((CHANGES + 1))
 fi

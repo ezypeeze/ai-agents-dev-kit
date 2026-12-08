@@ -1,6 +1,8 @@
 # ai-agents-dev-kit
 
-A generic kit that turns Claude Code into a ticket-driven development workflow for any number of orgs: your own business, client work, or both. It is a Claude Code plugin marketplace plus one installer, with no CLI of its own and no org data in the repo.
+A generic kit that turns an AI coding agent into a ticket-driven development workflow for any number of orgs: your own business, client work, or both. It has no CLI of its own and no org data in the repo.
+
+> **Supported agents:** Claude Code only, for now. The kit is meant for any agent: the stage skills, adapters, templates and org files are agent-neutral, and everything specific to one agent lives under `providers/<agent>/`. For Claude Code it ships as a plugin marketplace plus one installer.
 
 - **Stage skills**: `define`, `plan`, `build`, `review`, `handoff`, `staging`, `release` and `done`, each with an entry check, an exit proof and a gate.
 - **Adapters**: one contract per kind of tool, so stage skills never name the tool. Trackers: Jira, Trello or local files. Git hosts: GitHub, Bitbucket or a local repo. Observability: Sentry, Grafana or Cloudflare.
