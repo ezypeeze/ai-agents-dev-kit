@@ -62,7 +62,8 @@ The kit should fit an org that works differently, through data and adapters, wit
 ## Develop
 
 - Read [`AGENTS.md`](AGENTS.md) and [`docs/DECISIONS.md`](docs/DECISIONS.md) first.
-- Work on a branch and open a PR. `main` is protected, and the `check` job must pass: gitleaks, actionlint, `scripts/check.sh`, `claude plugin validate --strict`, and the guard and installer tests.
+- Work on a branch from `develop` and open a PR to `develop`; `main` only takes `develop` at a release. Both are protected, and the `check` job must pass: gitleaks, actionlint, `scripts/check.sh`, `claude plugin validate --strict`, and the guard, installer and workflow tests.
+- Changing a skill, an agent or a workflow: [`docs/SKILLS.md`](docs/SKILLS.md).
 - Use [Conventional Commits](https://www.conventionalcommits.org). Scope a change that needs the installer to run again as `install`, for example `feat(install): …`.
 - Releases are cut by release-please. It keeps a release PR open with the next version and the changelog. Merging that PR tags the release.
 - To test a plugin change before you push it, run `claude --plugin-dir providers/claude/plugins/dev-kit`. To run the evals, see [`providers/claude/plugins/dev-kit/evals/README.md`](providers/claude/plugins/dev-kit/evals/README.md); they cost plan usage, so they never run in CI.

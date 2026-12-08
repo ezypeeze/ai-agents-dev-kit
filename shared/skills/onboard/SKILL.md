@@ -44,4 +44,4 @@ Write the project folder's `AGENTS.md` from `templates/project/AGENTS.md` (what 
 
 ## repo
 
-Run skill `repo-context` on the repo: `AGENTS.md`, the `CLAUDE.md` shim and `docs/references/`, including "How to prove". In a client org (`client: true`) use its local-only mode. Write only after a yes; never commit.
+Run skill `repo-context` on the repo: `AGENTS.md`, the `CLAUDE.md` shim and `docs/references/`, including "How to prove". After a kit release that changed the docs layout (the session-start line says so), it migrates by moving and renaming files and rewriting links, never rewriting their content, and updates the version line. In a client org (`client: true`) use its local-only mode. Write only after a yes; never commit.
