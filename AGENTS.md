@@ -12,4 +12,5 @@ Read `docs/DECISIONS.md` before changing anything, then `docs/PLAN.md` for the c
 - Run `scripts/check.sh` (it runs `gitleaks`) before every commit; the pre-commit hook does.
 - Conventional commits; the PR title becomes the squash commit, so it is one too. A change the user must run `install.sh` for is scoped `install` (`feat(install): …`): its changelog line tells installed machines to run it again (G66, G92).
 - Never edit `CHANGELOG.md` or a `version` by hand: release-please writes both in its release PR (G92).
+- Work branches start from `develop` and their PRs target `develop`; `main` only takes `develop` when the user asks for a release (G95). That PR is squashed, so its body carries `BEGIN_COMMIT_OVERRIDE` with one conventional commit per line from `git log --format=%s main..develop`, and `Release-As: <version>` when the user names one.
 - When native Claude Code behaviour contradicts the plan, stop and show both.
