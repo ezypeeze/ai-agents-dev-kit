@@ -1,6 +1,6 @@
 ---
 name: define
-description: Define stage of a ticket - turn a ticket into a clear problem, scope and acceptance criteria (C1..Cn) the user agrees with. Use when a ticket starts, when the user says "define", "new ticket", "what should this do", or when a ticket has no criteria yet.
+description: Use when a ticket starts or has no acceptance criteria yet, or the user asks to define a ticket, opens a new one, or asks what it must do to count as done (in any language).
 ---
 
 # Define

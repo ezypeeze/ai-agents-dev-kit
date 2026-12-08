@@ -1,6 +1,6 @@
 ---
 name: environment
-description: Environment stage of a merged ticket - follow the deploy to one test environment (staging, QA, UAT or any other the org lists), prove the criteria there and watch its health. Use when a merged ticket must be checked in an environment before production, or the user asks "is it in staging", "check it in QA" (in any language).
+description: Use when a merged ticket must be checked in a test environment before production, or the user asks whether it is in staging, QA, UAT or another environment (in any language).
 ---
 
 # Environment

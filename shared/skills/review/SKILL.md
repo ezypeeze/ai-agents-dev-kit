@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review stage of a ticket - resolve the user's DF review comments in the working tree, then commit, push and open the PR, and wait for green CI. Use when the user says "review", "I left comments", or after build when the user has read the diff (in any language).
+description: Use when the user has read a built ticket's diff, left review comments or asks to address them, or asks for the ticket's PR (in any language).
 ---
 
 # Review

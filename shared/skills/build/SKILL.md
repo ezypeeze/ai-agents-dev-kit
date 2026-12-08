@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build stage of a ticket - implement the approved plan in the ticket's worktrees with builder subagents, verify every criterion with proof, and leave the change uncommitted for the user's review. Use when the user says "build", "implement", or after a plan is approved (in any language).
+description: Use when the user asks to build, implement, code or start the work on a ticket, or right after its plan is approved (in any language).
 ---
 
 # Build
