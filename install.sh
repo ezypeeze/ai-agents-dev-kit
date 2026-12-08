@@ -113,10 +113,11 @@ orgs() {
         if [ "$q" = project ]; then onboard "$o" "$f" project; else onboard "$o" "$f" "org --reconfigure"; fi ;;
     esac
   fi
+  command -v check-jsonschema >/dev/null || say "check-jsonschema is missing, so no org.yaml can be validated or applied"
   for o in $(jq -r '.orgs | keys[]' "$STATE"); do
     f=$(st ".orgs[\"$o\"].folder")
-    if ! valid "$f/.claude/org.yaml"; then
-      [ "$MODE" = --apply ] && onboard "$o" "$f" org
+    if ! valid "$f/.claude/org.yaml"; then # an org.yaml a new kit release no longer accepts is reconfigured, not redone
+      [ "$MODE" = --apply ] && onboard "$o" "$f" "org$([ -f "$f/.claude/org.yaml" ] && echo ' --reconfigure')"
       if ! valid "$f/.claude/org.yaml"; then
         say "$o: no valid $f/.claude/org.yaml yet, so it is not applied (run again to onboard it)"
         [ -f "$f/.claude/org.yaml" ] && command -v check-jsonschema >/dev/null &&

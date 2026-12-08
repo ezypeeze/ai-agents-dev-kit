@@ -68,7 +68,18 @@ K4 done on 2026-12-07: every own-org repo has a `docs/references/NN-how-to-prove
 
 K5 done on 2026-12-07 (G89): the `dev-kit-orgs` sidebar mod and the `Dev kit` layout, linked by `install.sh` after one question; `scripts/check.sh` and Herdr's own mod check pass. Seeing it live with real orgs and agents is in the final proof pass.
 
-Not proven yet: the interactive onboard handoff (G78; needs the onboard skill, K3), and install from the GitHub marketplace with links dereferenced into the cache (G52, G58; needs a push). Script budget: 471 of 500 lines used.
+Proven on 2026-12-08 (G92): install from the GitHub marketplace, with links dereferenced into the cache (G52, G58), and the one-command bootstrap in a sandbox. Not proven yet: the interactive onboard handoff (G78) on a real org. Script budget: 481 of 500 lines used.
+
+### Where it can still fail
+
+Found by reading the onboard path end to end on 2026-12-08. Fixed then: an `org.yaml` a new release no longer accepts reopens onboard as `--reconfigure`; a missing `check-jsonschema` is named instead of every org silently staying unapplied; a stage with no tracker `status` (the tracker MCP connects only in the next session) is left open and asked at the first move. Still open, to watch in K6:
+
+1. **Onboard is judgement, not code.** The evals prove the file shapes on three fixtures; a large real org (many repos, projects inside projects, mixed hosts) is the real test. `install.sh` validates the result, so a wrong file is refused, but a valid file with a wrong flow is not.
+2. **MCP lookups need the web.** Onboard looks up each vendor's server live; offline, it should write the rest and leave `.mcp.json` open.
+3. **Writes under `.claude/` ask for permission** and auto mode may refuse them (seen in the evals): onboard needs the user at the keyboard, which `install.sh` already assumes.
+4. **A moved org folder** leaves a stale entry in the state file: the org is reported as not onboarded until it is removed and added again.
+5. **A release that needs `install.sh` but is not scoped `install`** gives no session-start line; `install.sh --check` still finds the drift.
+6. **A private fork of the kit** needs git credentials for `claude plugin marketplace add`; the public repo does not.
 
 ## Cutover checklist (K6)
 

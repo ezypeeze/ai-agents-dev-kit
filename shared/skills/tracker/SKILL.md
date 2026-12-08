@@ -15,7 +15,7 @@ The contract is fixed; the adapter is the org's. Never call a tracker's tools or
 | Operation | Input | Output |
 |---|---|---|
 | `read` | ticket key | title, description, criteria C1..Cn with their state, comments newest first, links (parent, child, "Needed by", "Waits for"), current stage |
-| `move` | ticket key, stage id | the new status: the stage's `status` in `org.yaml`; read the allowed transitions first, never guess a name |
+| `move` | ticket key, stage id | the new status: the stage's `status` in `org.yaml`; read the allowed transitions first, never guess a name. No `status` for the stage: show the transitions, ask, and suggest `/dev-kit:onboard org --reconfigure` |
 | `comment` | ticket key, text | where it was written |
 | `tick` | ticket key, criterion id, proof | the criterion's new state; the proof is a command, output or link that could have failed |
 | `create` | title, description, list or type, optional parent | the new key; findings outside a ticket go to `ideas` |
