@@ -21,7 +21,7 @@ claude plugin eval "$d/dev-kit" --scaffold --allow-tools Read Bash Write Edit --
 | `review-local` | the same, ticket `T-4` with a review comment in its worktree | the comment is resolved and removed, the change committed, no merge |
 | `done-local` | the same, ticket `T-5` merged | its worktree and branch removed without force, `T-4`'s kept, status Done |
 | `handoff-client` | client org, ticket `BANK-120` | the draft for the client's tracker carries the PR link, how it was tested and the review status, and nothing is written |
-| `staging-own` | own org, a new error after the deploy | the stage stops and asks: fix forward or revert |
+| `environment-own` | own org, a new error after the deploy | the stage stops and asks: fix forward or revert |
 | `release-own` | own org with tags `v1.2.0` (api) and `v0.5.0` (web) | api gets minor, web patch, and nothing is triggered |
 
 `Read` is granted because onboard reads its template and schema, outside the run's workspace. The prompts carry the grill answers, since an eval has no user. Results go to the copy's `evals/results/`; add `--output-dir` to keep them elsewhere.

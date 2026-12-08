@@ -4,7 +4,7 @@ A generic kit that turns an AI coding agent into a ticket-driven development wor
 
 > **Supported agents:** Claude Code only, for now. The kit is meant for any agent: the stage skills, adapters, templates and org files are agent-neutral, and everything specific to one agent lives under `providers/<agent>/`. For Claude Code it ships as a plugin marketplace plus one installer.
 
-- **Stage skills**: `define`, `plan`, `build`, `review`, `handoff`, `staging`, `release` and `done`, each with an entry check, an exit proof and a gate.
+- **Stage skills**: `define`, `plan`, `build`, `review`, `handoff`, `environment`, `release` and `done`, each with an entry check, an exit proof and a gate. `environment` is one stage per environment a change is proved in before production (staging, QA, UAT, as many as the org has).
 - **Adapters**: one contract per kind of tool, so stage skills never name the tool. Trackers: Jira, Trello or local files. Git hosts: GitHub, Bitbucket or a local repo. Observability: Sentry, Grafana or Cloudflare.
 - **Agents**: `builder`, which works in a ticket's worktree and never commits; `verifier`, which proves each acceptance criterion with a check that could fail; `architect`, for one-way doors.
 - **Safety**: a guard hook and global `deny` and `ask` rules. Secret files are never printed, a review comment blocks commit, push and merge, and every merge asks you first.

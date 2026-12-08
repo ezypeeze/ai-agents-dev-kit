@@ -13,7 +13,7 @@ Follows the six parts of every stage. Reads `release` and the `production` envir
 
 ## Work
 
-1. Per repo, list the merged changes, the tickets they close, and any criterion accepted but not yet proved in staging.
+1. Per repo, list the merged changes, the tickets they close, and any criterion accepted but not yet proved in a test environment.
 2. Suggest the bump with `bump: conventional`: a `!` or `BREAKING CHANGE` is major, a `feat` minor, anything else patch. Packages are listed apart and released only when an app needs them, with the bump the user chooses.
 3. The user says yes per repo. Then `dev-kit:git-host` `release` with the bump; the `release` gate's ask rule is the confirmation, so never ask the user to type a version.
 4. Follow the release run, then watch production with `dev-kit:observe` for the environment's `watch.minutes`.

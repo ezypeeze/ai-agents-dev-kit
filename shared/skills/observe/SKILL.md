@@ -1,6 +1,6 @@
 ---
 name: observe
-description: Check an environment's health after a deploy or on request - new errors, error rate, latency and traffic against the time before - through the org's observability services (Sentry, Grafana, Cloudflare). Use in staging and release watches, or when the user asks "is it healthy", "any errors" (in any language).
+description: Check an environment's health after a deploy or on request - new errors, error rate, latency and traffic against the time before - through the org's observability services (Sentry, Grafana, Cloudflare). Use in environment and release watches, or when the user asks "is it healthy", "any errors" (in any language).
 ---
 
 # Observe
