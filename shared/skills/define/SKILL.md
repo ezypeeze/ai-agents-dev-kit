@@ -31,7 +31,7 @@ The first stage of the org's flow (`stages` in `$DEVKIT_ORG_CONFIG`). Every stag
 
 ## Where we are
 
-- `dev-kit:tracker` `comment`: what was decided, the criteria, the open questions. Then "what we learned and where it goes" (skill `wiki` for business facts, the repo's `AGENTS.md` for how-to).
+- `dev-kit:tracker` `comment`: what was decided, the criteria, the open questions. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas) (skill `wiki` for business facts, the repo's `AGENTS.md` for how-to).
 
 ## Next
 

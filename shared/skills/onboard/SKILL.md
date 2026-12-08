@@ -22,7 +22,7 @@ Scopes: `org` (this folder is an org), `project` (a folder inside the org that g
    - Gates: default `ask` for everything except commit and push; `merge` is always ask.
    - Git: base branch, branch pattern (must contain `{ticket}`), merge type.
    - Environments (how a change reaches each, what to watch and for how long) and release (versioning, bump, trigger).
-   - Where findings outside a ticket go (`ideas`), and any `extra_ask` (for example `Bash(ssh *)` for a server).
+   - Where findings and friction ideas outside a ticket go (`ideas`; in a client org, the local `.claude/ideas.md`), and any `extra_ask` (for example `Bash(ssh *)` for a server).
    - The language of each artifact (`language`: tickets, prs, commits, code_comments, docs), as one question: all English (recommended for code, PRs and commits), tickets in the user's language and the rest English, or per artifact. Read the language the tracker's tickets, the PRs and the commit history already use, and offer that first.
 4. **Write**, one group at a time, each as a diff with a yes:
    - `.claude/org.yaml` from `templates/org/org.yaml`; validate it with `check-jsonschema --schemafile <schema> .claude/org.yaml` and fix until it passes.

@@ -28,7 +28,7 @@ Follows the six parts of every stage. Reads `release` and the `production` envir
 
 ## Where we are
 
-- `dev-kit:tracker` `comment` on each released ticket: the version and the health summary; `move` them on. Then "what we learned and where it goes".
+- `dev-kit:tracker` `comment` on each released ticket: the version and the health summary; `move` them on. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
 
 ## Next
 
