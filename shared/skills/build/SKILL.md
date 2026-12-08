@@ -1,6 +1,7 @@
 ---
 name: build
 description: Use when the user asks to build, implement, code or start the work on a ticket, or right after its plan is approved (in any language).
+argument-hint: "<ticket>"
 ---
 
 # Build

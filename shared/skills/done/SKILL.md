@@ -1,6 +1,7 @@
 ---
 name: done
 description: Use when a ticket is merged, released or accepted by the client, or the user asks to close or finish it (in any language).
+argument-hint: "<ticket>"
 ---
 
 # Done

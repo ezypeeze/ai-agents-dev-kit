@@ -1,6 +1,7 @@
 ---
 name: handoff
 description: Use in a client org when a ticket's PR is ready for the client team's review, or the user asks to hand it off or pass it to the team (in any language).
+argument-hint: "<ticket>"
 ---
 
 # Handoff
